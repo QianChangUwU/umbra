@@ -31,13 +31,13 @@ public class SimpleColorThemeEditor : UdtNode
         AccentPicker.Value  = Color.GetNamedColor("Window.AccentColor");
     }
 
-    private void OnAccentColorChanged(uint color)
+    internal static void OnAccentColorChanged(uint color)
     {
         Color.AssignByName("Window.AccentColor", color);
         UmbraColors.UpdateCurrentProfile();
     }
     
-    private void OnWindowColorChanged(uint color)
+    internal static void OnWindowColorChanged(uint color)
     {
         uint textColor    = GetContrastingTextColor(color);
         uint outlineColor = SetAlpha(GetContrastingTextColor(textColor), (byte)(IsBright(textColor) ? 150 : 1));
@@ -70,7 +70,7 @@ public class SimpleColorThemeEditor : UdtNode
         UmbraColors.UpdateCurrentProfile();
     }
 
-    private void OnWidgetsColorChanged(uint color)
+    internal static void OnWidgetsColorChanged(uint color)
     {
         uint textColor     = GetContrastingTextColor(color);
         uint outlineColor  = SetAlpha(GetContrastingTextColor(textColor), (byte)(IsBright(textColor) ? 150 : 1));
@@ -119,7 +119,7 @@ public class SimpleColorThemeEditor : UdtNode
         UmbraColors.UpdateCurrentProfile();
     }
 
-    private void OnInputsColorChanged(uint color)
+    internal static void OnInputsColorChanged(uint color)
     {
         uint textColor    = GetContrastingTextColor(color);
         uint outlineColor = SetAlpha(GetContrastingTextColor(textColor), (byte)(IsBright(textColor) ? 150 : 1));

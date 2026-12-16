@@ -22,6 +22,13 @@ internal sealed class WidgetInstanceEditor : IDisposable
 
     public void OpenEditor(ToolbarWidget widget)
     {
+        if (Framework.Service<Umbra.WebUi.WebUiService>().TryOpenWidgetEditor(widget)) return;
+        OpenClassicEditor(widget);
+    }
+
+    /// <summary>Opens the classic (Una.Drawing) editor, also from the WebUI editor's "open classic" button.</summary>
+    public void OpenClassicEditor(ToolbarWidget widget)
+    {
         _editor?.Dispose();
         _editor = new(widget, WidgetManager, WindowManager);
 
@@ -44,6 +51,7 @@ internal sealed class WidgetInstanceEditor : IDisposable
 
     private void OnWidgetRemoved(ToolbarWidget widget)
     {
+        Framework.Service<Umbra.WebUi.WebUiService>().CloseWidgetEditor(widget);
         _editor?.Dispose();
         _editor = null;
     }

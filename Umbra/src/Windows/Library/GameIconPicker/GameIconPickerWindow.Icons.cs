@@ -2,7 +2,7 @@
 
 public partial class GameIconPickerWindow
 {
-    private static Dictionary<string, List<(uint, uint)>> Categories { get; } = new() {
+    internal static Dictionary<string, List<(uint, uint)>> Categories { get; } = new() {
         {
             "General", [
                 (0, 95), (97, 97), (101, 132), (651, 652), (654, 655), (695, 698), (66001, 66001), (66021, 66023),

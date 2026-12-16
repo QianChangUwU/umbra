@@ -1,0 +1,39 @@
+using System.Text.Json;
+using System.Text.Json.Serialization.Metadata;
+
+namespace Umbra.WebUi;
+
+/// <summary>
+/// A window rendered by the WebUI frontend. The rest of Umbra only talks to WebUI through this
+/// interface, so no Umbra type outside <c>WebUi/Internal</c> references Soil's WebView API
+/// (which does not exist on other Dalamud builds).
+/// </summary>
+internal interface IUmbraWebWindow : IDisposable
+{
+    string Key    { get; }
+    bool   IsOpen { get; }
+
+    /// <summary>Open and actually drawn (false during cutscenes, GPose or with the UI hidden). Push data only then.</summary>
+    bool   IsVisible { get; }
+
+    event Action? Closed;
+
+    void Show();
+    void Hide();
+
+    /// <summary>Publishes the full value of a state channel; the page keeps the last value per channel.</summary>
+    void SetState<T>(string channel, T value, JsonTypeInfo<T> type);
+
+    /// <summary>Registers a command the page can invoke. The handler runs on the framework thread.</summary>
+    void OnCommand(string name, Func<JsonElement, object?> handler);
+
+    /// <summary>Sends a one-off event to the page (development hooks such as <c>dev.scroll</c>).</summary>
+    void Emit(string eventName, object? payload = null);
+}
+
+internal sealed record WebUiWindowSpec(string Key, string Title, string Route, Vector2 Size, Vector2 MinSize, Vector2 MaxSize);
+
+internal interface IWebUiHost : IDisposable
+{
+    IUmbraWebWindow CreateWindow(WebUiWindowSpec spec);
+}
