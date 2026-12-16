@@ -60,7 +60,7 @@ internal sealed class UmbraFonts
     public UmbraFonts()
     {
         FontFamilies.Add("Dalamud Default", ResolveFontConfig(
-            ["NotoSansCJKsc-Medium.otf", "NotoSansCJKjp-Medium.otf", "NotoSansCJKtc-Medium.otf"],
+            ["NotoSansCJK-Medium.ttc", "NotoSansCJKsc-Medium.otf", "NotoSansCJKjp-Medium.otf", "NotoSansCJKtc-Medium.otf"],
             ["Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Segoe UI", "Arial"]
         ));
 
@@ -70,7 +70,7 @@ internal sealed class UmbraFonts
         ));
 
         FontFamilies.Add("Dalamud Icons", ResolveFontConfig(
-            ["FontAwesomeFreeSolid.otf"],
+            ["FontAwesome710FreeSolid.otf", "FontAwesomeFreeSolid.otf"],
             ["Font Awesome 6 Free Solid", "Font Awesome 5 Free Solid", "Segoe UI Symbol", "Arial"]
         ));
 
