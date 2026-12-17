@@ -672,19 +672,63 @@ button { font: inherit; color: inherit; }
 /* ---- Interface style tab (views/ToolbarCssView.tsx) */
 
 /* "Interface style" tab: the theme card on top, the toolbar CSS editor below (ToolbarCssView). */
-.umbra-style { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 12px 14px; box-sizing: border-box; gap: 8px; }
-.umbra-style-heading { margin: 0; font-size: 13px; font-weight: 600; }
-.umbra-style-theme { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--umbra-border); border-radius: 6px; background: var(--umbra-bg-raised); flex-shrink: 0; }
-.umbra-style-theme .umbra-form-fields.is-embedded { margin: 0 -12px; }
-.umbra-style-files { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
-.umbra-style-files > .umbra-muted { margin: 0; font-size: 12px; grid-column: 1 / -1; }
-.umbra-style-files > .umbra-theme-kit-path { margin: 0; }
-.umbra-css { display: flex; gap: 14px; flex: 1; min-height: 0; }
-.umbra-css-main { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
-.umbra-css-main .umbra-form-page-description { margin: 0; }
+.umbra-style { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 16px 20px; box-sizing: border-box; gap: 18px; overflow-y: auto; }
+.umbra-style-section { display: flex; flex-direction: column; gap: 10px; flex-shrink: 0; }
+.umbra-style-section.is-editor { flex: 1; min-height: 320px; }
+.umbra-style-section-head { display: flex; align-items: flex-end; gap: 8px; }
+.umbra-style-section-head h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.umbra-style-section-head p { margin: 3px 0 0; color: var(--umbra-text-muted); font-size: 12px; }
+.umbra-style-card { border: 1px solid var(--umbra-border); border-radius: 8px; background: var(--umbra-bg-raised); overflow: hidden; }
+.umbra-style-card .umbra-form-fields.is-embedded { margin: 0; }
+.umbra-style-label { color: var(--umbra-text-muted); font-size: 12px; width: 72px; flex-shrink: 0; }
+.umbra-style-layers { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.umbra-style-layers > .umbra-muted { margin-left: 6px; }
+.umbra-style-layer { display: inline-flex; align-items: center; gap: 6px; color: var(--umbra-text); }
+.umbra-style-arrow { color: var(--umbra-text-muted); margin-right: 2px; }
+.umbra-style-step {
+  display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border-radius: 50%;
+  background: color-mix(in srgb, var(--umbra-accent) 30%, transparent); color: var(--umbra-text); font-size: 10px; font-weight: 600;
+}
+.umbra-style-folder { display: flex; align-items: center; gap: 8px; }
+.umbra-style-folder > code {
+  flex: 1; min-width: 0; padding: 5px 8px; border-radius: 5px; background: var(--umbra-bg-sunken); color: var(--umbra-text-muted);
+  font: 11px Consolas, 'Cascadia Mono', monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  user-select: text;
+}
+.umbra-style-result { margin: -4px 0 0 80px; }
+.umbra-style-help { font-size: 12px; color: var(--umbra-text-muted); }
+.umbra-style-help > summary { cursor: pointer; width: fit-content; margin-left: 80px; }
+.umbra-style-help > summary:hover { color: var(--umbra-text); }
+.umbra-style-help > dl { margin: 8px 0 0 80px; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
+.umbra-style-help dt { font-family: "Cascadia Mono", Consolas, monospace; color: var(--umbra-text); }
+.umbra-style-help dd { margin: 0; }
+.umbra-style-warning {
+  margin: 0; padding: 6px 10px; border-radius: 6px; font-size: 12px;
+  background: color-mix(in srgb, var(--umbra-danger) 14%, transparent); color: color-mix(in srgb, var(--umbra-danger) 55%, white);
+}
+.umbra-css-status.is-dirty { color: var(--umbra-accent); }
+.umbra-popover { position: relative; }
+.umbra-popover-caret { font-size: 10px; opacity: 0.7; margin-left: 2px; }
+.umbra-button.is-active { border-color: var(--umbra-accent); }
+.umbra-popover-panel {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 20; width: 220px; max-height: 280px; overflow-y: auto;
+  padding: 6px; border: 1px solid var(--umbra-border); border-radius: 8px; background: var(--umbra-bg-raised);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.umbra-popover-panel.is-wide { width: 380px; }
+.umbra-style-menu { display: flex; flex-direction: column; }
+.umbra-style-menu-item {
+  padding: 6px 10px; border: 0; border-radius: 5px; background: transparent; color: var(--umbra-text);
+  text-align: left; font-size: 13px; cursor: pointer;
+}
+.umbra-style-menu-item:hover { background: color-mix(in srgb, var(--umbra-accent) 22%, transparent); }
+.umbra-style-targets { padding: 4px 6px; }
+.umbra-style-targets h4 { margin: 6px 0 6px; font-size: 12px; font-weight: 600; color: var(--umbra-text-muted); }
+.umbra-style-targets h4 small { font-weight: 400; margin-left: 6px; }
+.umbra-style-targets h4:first-child { margin-top: 0; }
 .umbra-css-editor {
   flex: 1;
-  min-height: 240px;
+  min-height: 200px;
   resize: none;
   padding: 10px 12px;
   border: 1px solid var(--umbra-input-border, var(--umbra-border));
@@ -703,10 +747,6 @@ button { font: inherit; color: inherit; }
 .umbra-css-status { color: var(--umbra-text-muted); font-size: 12px; }
 .umbra-css-status.is-error { color: color-mix(in srgb, var(--umbra-danger) 75%, white); }
 
-.umbra-css-side { width: 260px; flex-shrink: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
-.umbra-css-side h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
-.umbra-css-side .umbra-muted { margin: 0 0 6px; font-size: 12px; }
-.umbra-css-side section > .umbra-css-chip { margin: 0 6px 6px 0; }
 .umbra-css-target { display: flex; gap: 6px; margin-bottom: 6px; }
 .umbra-css-chip {
   padding: 3px 9px;
@@ -722,6 +762,7 @@ button { font: inherit; color: inherit; }
   white-space: nowrap;
 }
 .umbra-css-chip:hover { border-color: var(--umbra-accent); }
+.umbra-css-chip-count { margin-left: 6px; color: var(--umbra-text-muted); }
 .umbra-css-chip.is-type { color: var(--umbra-text-muted); font-family: "Cascadia Mono", Consolas, monospace; flex-shrink: 0; }
 .umbra-css-ref { margin: 0; font-size: 12px; display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; }
 .umbra-css-ref dt { font-family: "Cascadia Mono", Consolas, monospace; color: var(--umbra-text); white-space: nowrap; }
