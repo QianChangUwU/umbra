@@ -6,10 +6,11 @@ import { invoke, listen } from './dalamud-webview/core';
  * through the "dev.report" command. Only reacts to events C# emits; never runs arbitrary code.
  */
 type DevAction =
-  | { verb: 'click'; text: string; nth?: number }
+  | { verb: 'click' | 'rclick'; text: string; nth?: number }
   | { verb: 'field'; text: string }
   | { verb: 'drag'; text: string }
   | { verb: 'type'; text: string; enter?: boolean }
+  | { verb: 'probe'; text: string }
   | { verb: 'dump' };
 
 const report = (ok: boolean, message: string) => void invoke('dev.report', { ok, message });
@@ -66,6 +67,15 @@ function click(text: string, nth?: number) {
   el.closest<HTMLElement>('.umbra-toolbar-item')?.classList.add('is-hover'); // Buttons only show on hover.
   press(el);
   report(true, `clicked <${el.tagName.toLowerCase()}> "${label(el).slice(0, 40)}"`);
+}
+
+/** Right click: fires contextmenu on the element (popup context menus). */
+function rclick(text: string, nth?: number) {
+  const el = findByText(text, nth);
+  if (!el) return report(false, `rclick: no element with text "${text}"`);
+  const r = el.getBoundingClientRect();
+  el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, button: 2 }));
+  report(true, `right-clicked <${el.tagName.toLowerCase()}> "${label(el).slice(0, 40)}"`);
 }
 
 /** Clicks the first control (button or input) of the form row whose label is `text`; focuses it if it is an input. */
@@ -165,13 +175,32 @@ function drag(spec: string) {
   }, 50);
 }
 
+/** Size and the computed styles that decide visibility, for every element matching a CSS selector (max 6). */
+function probe(selector: string) {
+  const els = [...document.querySelectorAll<HTMLElement>(selector)].slice(0, 6);
+  if (els.length === 0) return report(false, `probe: nothing matches "${selector}"`);
+  report(
+    true,
+    `probe ${selector}: ` +
+      els
+        .map(el => {
+          const r = el.getBoundingClientRect();
+          const c = getComputedStyle(el);
+          return `[${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} display=${c.display} vis=${c.visibility} op=${c.opacity} color=${c.color} bg=${c.backgroundColor} children=${el.childElementCount}]`;
+        })
+        .join(' '),
+  );
+}
+
 export function installDevDriver() {
   listen<DevAction>('dev.do', a => {
     try {
       if (a.verb === 'click') click(a.text, a.nth);
+      else if (a.verb === 'rclick') rclick(a.text, a.nth);
       else if (a.verb === 'type') type(a.text, a.enter);
       else if (a.verb === 'field') field(a.text);
       else if (a.verb === 'drag') drag(a.text);
+      else if (a.verb === 'probe') probe(a.text);
       else dump();
     } catch (e) {
       report(false, `${a.verb}: ${String(e)}`);

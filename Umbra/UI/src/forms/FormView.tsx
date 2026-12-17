@@ -1,10 +1,11 @@
-import { Fragment, useEffect, useMemo, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { formChannel, refreshForm, resetFormValue, setFormValue } from '../bridge';
 import { ActionButtons } from './ActionButtons';
 import { useDalamudChannel } from '../lib/dalamud-webview/react';
 import { ColorField, TextField } from './ColorField';
 import { NumberField, Select, Toggle } from './controls';
 import { IconField } from './IconPicker';
+import { ScriptHelpDialog } from './ScriptHelp';
 import type { FormField, FormState } from './types';
 
 const SUPPORTED = new Set(['toggle', 'select', 'integer', 'float', 'text', 'color', 'gameIcon', 'faIcon', 'glyph', 'bitmapIcon', 'action']);
@@ -150,7 +151,8 @@ function Field({ formId, field, context }: { formId: string; field: FormField; c
         {field.kind === 'toggle' && <Toggle value={Boolean(value)} onChange={change} />}
         {field.kind === 'select' && <Select value={String(value)} options={field.options ?? []} onChange={change} />}
         {!SUPPORTED.has(field.kind) && <span className="umbra-muted">不支持的类型：{String(field.kind)}</span>}
-        {field.kind === 'text' && <TextField value={String(value ?? '')} maxLength={field.maxLength} onChange={change} />}
+        {field.kind === 'text' && !field.scripting && <TextField value={String(value ?? '')} maxLength={field.maxLength} onChange={change} />}
+        {field.kind === 'text' && field.scripting && <ScriptTextField value={String(value ?? '')} maxLength={field.maxLength} onChange={change} />}
         {field.kind === 'color' && <ColorField value={Number(value)} onChange={change} />}
         {(field.kind === 'gameIcon' || field.kind === 'faIcon' || field.kind === 'glyph' || field.kind === 'bitmapIcon') && (
           <IconField kind={field.kind} value={Number(value)} onChange={change} />
@@ -177,6 +179,29 @@ function Field({ formId, field, context }: { formId: string; field: FormField; c
           ↺
         </button>
       </div>
+    </div>
+  );
+}
+
+/** A text field that accepts scripts: a ⚡ button opens the script help, whose "insert" goes in at the cursor. */
+function ScriptTextField({ value, maxLength, onChange }: { value: string; maxLength?: number; onChange: (v: string) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [help, setHelp] = useState(false);
+
+  const insert = (snippet: string) => {
+    const el = input.current;
+    const start = el?.selectionStart ?? value.length;
+    const end = el?.selectionEnd ?? start;
+    onChange(value.slice(0, start) + snippet + value.slice(end));
+  };
+
+  return (
+    <div className="umbra-script-field">
+      <TextField value={value} maxLength={maxLength} onChange={onChange} inputRef={input} />
+      <button className="umbra-script-field-help" title="脚本帮助" onClick={() => setHelp(true)}>
+        ⚡
+      </button>
+      {help && <ScriptHelpDialog onInsert={insert} onClose={() => setHelp(false)} />}
     </div>
   );
 }

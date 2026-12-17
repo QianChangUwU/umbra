@@ -1,5 +1,7 @@
 using FFXIVClientStructs.FFXIV.Client.Graphics.Kernel;
 
+using Umbra.WebUi;
+using Umbra.WebUi.Popups;
 using Umbra.Widgets.System;
 
 namespace Umbra.Widgets;
@@ -60,6 +62,27 @@ public abstract class WidgetPopup : IDisposable
 
     protected virtual void OnDisposed() { }
 
+    /// <summary>
+    /// The content as WebUI data, for popups that have a WebUI version. Fills <paramref name="clicks"/> with
+    /// what each clickable entry's path runs. Null (the default) means the popup always draws with ImGui.
+    /// </summary>
+    internal virtual PopupBody? BuildWebUiBody(Dictionary<string, Action> clicks) => null;
+
+    /// <summary>The context menu (right click) of the entry at <paramref name="path"/>, or null for none.</summary>
+    internal virtual IReadOnlyList<MenuEntry>? BuildWebUiContext(string path, Dictionary<string, Action> clicks) => null;
+
+    /// <summary>True if <see cref="BuildWebUiBody"/> is implemented.</summary>
+    internal virtual bool HasWebUi => false;
+
+    /// <summary>
+    /// True while this popup is shown by the WebUI popup window. Popups whose ImGui version builds nodes when
+    /// opened skip that work then (set before <see cref="OnOpen"/>, cleared after <see cref="OnClose"/>).
+    /// </summary>
+    protected bool IsWebUi => _web is not null;
+
+    /// <summary>The WebUI popup window showing this popup while it is open; null when drawn with ImGui.</summary>
+    private WebUiPopupHost? _web;
+
     protected virtual void UpdateConfigVariables(ToolbarWidget widget) { }
 
     public virtual IEnumerable<IWidgetConfigVariable> GetConfigVariables() => [];
@@ -114,6 +137,9 @@ public abstract class WidgetPopup : IDisposable
             OnClose();
         }
 
+        _web?.End(this);
+        _web = null;
+
         _opacity     = 0;
         _opacityDest = 0;
         _yOffset     = Toolbar.IsTopAligned ? -32 : 32;
@@ -136,9 +162,11 @@ public abstract class WidgetPopup : IDisposable
         if (!_isOpen) {
             _isOpen      = true;
             _shouldClose = false;
+            _web         = HasWebUi ? Framework.Service<WebUiService>().PopupHost : null;
+            _web?.Begin(this);
             OnPopupOpen?.Invoke();
             OnOpen();
-            _popupNode.ComputeBoundingSize();
+            if (_web is null) _popupNode.ComputeBoundingSize();
         }
 
         bool isAuxWidget = activator.Node.ParentNode?.Id?.StartsWith("aux") ?? false;
@@ -150,6 +178,8 @@ public abstract class WidgetPopup : IDisposable
         _popupNode.ToggleTag("floating", isFloating);
 
         OnUpdate();
+
+        if (_web is not null) return RenderWebUi(_web, activator, isFloating, isDownward);
 
         Size = new(_popupNode.OuterWidth, _popupNode.OuterHeight);
 
@@ -225,6 +255,39 @@ public abstract class WidgetPopup : IDisposable
             _shouldClose = false;
             OnClose();
             OnPopupClose?.Invoke();
+        }
+
+        return keepOpen;
+    }
+
+    /// <summary>
+    /// The WebUI path: the content goes to the popup window (rebuilt at most every 100 ms), which is placed with
+    /// the same alignment as the classic popup once the page has measured the box.
+    /// </summary>
+    private bool RenderWebUi(WebUiPopupHost web, ToolbarWidget activator, bool isFloating, bool isDownward)
+    {
+        string edge = isFloating ? "floating" : isDownward ? "top" : "bottom";
+        web.Update(this, edge, WidgetManager.UseRoundedCornersInPopups, WidgetManager.EnableWidgetPopupShadow);
+
+        if (web.BoxSize is { } box) {
+            Size = box;
+            Position = PopupAlignmentMethod == "Aligned"
+                ? GetPopupPositionAligned(activator, Size)
+                : GetPopupPositionCentered(activator, Size);
+            web.Place(Position, Size);
+        } else {
+            Size = Vector2.Zero;
+        }
+
+        bool keepOpen = !_shouldClose && web.KeepOpen(this);
+
+        if (!keepOpen) {
+            _isOpen      = false;
+            _shouldClose = false;
+            web.End(this);
+            OnClose();
+            OnPopupClose?.Invoke();
+            _web = null;
         }
 
         return keepOpen;

@@ -16,6 +16,7 @@ internal sealed class WebUiHost : IWebUiHost
     private readonly IWebViewProvider      _web;
     private readonly IconResourceHandler   _icons;
     private readonly GameFontResourceHandler _fonts;
+    private readonly UldResourceHandler    _uld;
     private readonly string                _uiRoot;
     private readonly string?               _devUrl;
     private readonly List<WebUiWindow>     _windows = [];
@@ -25,6 +26,7 @@ internal sealed class WebUiHost : IWebUiHost
         _web    = web;
         _icons  = new IconResourceHandler(textures, data);
         _fonts  = new GameFontResourceHandler(data);
+        _uld    = new UldResourceHandler(data);
         _uiRoot = Path.Combine(Framework.DalamudPlugin.AssemblyLocation.DirectoryName!, "UIRoot");
         _devUrl = Environment.GetEnvironmentVariable("UMBRA_WEBUI_DEV_URL");
 
@@ -46,14 +48,23 @@ internal sealed class WebUiHost : IWebUiHost
             ShowBorder            = false,
             TransparentBackground = true,
             AllowBackgroundBlur   = false,
-            RememberLayout        = true,
+            RememberLayout        = !spec.Popup,
+            AllowResize           = !spec.Popup,
+            ShowResizeGrip        = spec.Popup ? false : null,
+            DisableFadeInFadeOut  = spec.Popup,
         };
 
         IWebWindow web = _web.CreateWindow(options);
+        if (spec.Popup) {
+            web.IsTopMost         = true;
+            web.AllowPinning      = false;
+            web.AllowClickthrough = false;
+        }
         web.RegisterResourceHandler("icon", _icons.HandleAsync);
         web.RegisterResourceHandler("glyph", _fonts.HandleGlyphAsync);
         web.RegisterResourceHandler("bitmap", _fonts.HandleBitmapAsync);
         web.RegisterResourceHandler("fa", _fonts.HandleFontAwesomeAsync);
+        web.RegisterResourceHandler("uld", _uld.HandleAsync);
         web.RegisterResourceHandler("data", Pickers.PickerData.HandleAsync);
 
         string baseUrl = _devUrl ?? $"https://{VirtualHost}/index.html";

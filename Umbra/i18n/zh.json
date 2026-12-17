@@ -360,6 +360,8 @@
   "CVAR.General.UiScale.Description": "所有Umbra元素的界面缩放系数。此值为默认大小的百分比。按Enter键应用给定值。请注意，输入元素（例如文本框和下拉菜单）不受此设置影响。对于这些元素，请在Dalamud设置中使用全局字体缩放设置。",
   "CVAR.WebUi.Enabled.Name": "使用新版界面（WebUI，实验性）",
   "CVAR.WebUi.Enabled.Description": "已有新版网页界面的窗口改用新版打开（目前为：组件配置窗口）。需要带 WebView 的 Dalamud（Soil）；不支持时自动使用经典窗口。",
+  "CVAR.WebUi.Popups.Name": "弹出菜单使用新版界面（WebUI，实验性）",
+  "CVAR.WebUi.Popups.Description": "菜单类弹出层（货币、主菜单、世界标记控制、在线状态等）改用新版网页界面显示。需要带 WebView 的 Dalamud（Soil）；不支持时自动使用经典弹出层。",
   "CVAR.General.UseGameMouseCursor.Name": "使用游戏的鼠标光标",
   "CVAR.General.UseGameMouseCursor.Description": "是否使用游戏的鼠标光标代替操作系统的默认光标。请注意，这是一个全局设置，会影响其他Dalamud插件。如果另一个插件已经更改了此设置，在这里更改可能不会生效。",
   "CVAR.General.ShowInputControlDescriptions.Name": "显示输入字段描述",

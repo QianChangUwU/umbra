@@ -20,12 +20,16 @@ namespace Umbra.WebUi;
 [JsonSerializable(typeof(Umbra.WebUi.Toolbar.ToolbarState))]
 [JsonSerializable(typeof(WidgetEditorState))]
 [JsonSerializable(typeof(PickerData.IconList))]
+[JsonSerializable(typeof(PickerData.WidgetCatalog))]
 [JsonSerializable(typeof(PickerData.GameIconCategories))]
+[JsonSerializable(typeof(ScriptHelpData.ScriptHelpSnapshot))]
+[JsonSerializable(typeof(Popups.PopupContent))]
 [JsonSerializable(typeof(int))]
 [JsonSerializable(typeof(uint))]
 [JsonSerializable(typeof(float))]
 [JsonSerializable(typeof(bool))]
 [JsonSerializable(typeof(string))]
+[JsonSerializable(typeof(Dictionary<string, string>))]
 internal sealed partial class WebUiJson : JsonSerializerContext;
 
 internal sealed record SettingsTabsState(string Version, IReadOnlyList<SettingsTab> Tabs, SettingsTabFocus? Focus);

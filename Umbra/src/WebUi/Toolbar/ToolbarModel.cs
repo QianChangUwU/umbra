@@ -5,6 +5,8 @@ internal sealed record ToolbarState(
     IReadOnlyList<ToolbarBar> Bars,
     bool                      CanPaste,
     string                    AuxForm,
+    string                    ProfilesForm,
+    string                    ActiveProfile,
     ToolbarText               Text
 );
 
@@ -39,5 +41,9 @@ internal sealed record ToolbarText(
     string CreateBar,
     string DeleteBar,
     string DeleteBarConfirm,
-    string ManageProfiles
+    string ManageProfiles,
+    string BrowserTitle,
+    string BrowserAdd,
+    string BrowserAddNone,
+    string ProfilesTitle
 );

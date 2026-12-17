@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Dalamud.Game.Text;
 using Dalamud.Game.Text.SeStringHandling;
 using Dalamud.Interface.WebView;
+using Umbra.Widgets.System;
 using Umbra.Windows.GameIconPicker;
 
 namespace Umbra.WebUi.Pickers;
@@ -27,14 +28,32 @@ internal static class PickerData
 
     internal sealed record GameIconCategories(IReadOnlyList<GameIconCategory> Categories);
 
+    /// <param name="Terms">Tags, space separated, for the search box.</param>
+    /// <param name="Deprecated">The deprecation notice, when the widget is deprecated.</param>
+    internal sealed record WidgetEntry(string Id, string Name, string Description, string Terms, string? Deprecated);
+
+    internal sealed record WidgetCatalog(IReadOnlyList<WidgetEntry> Widgets);
+
     private static readonly ConcurrentDictionary<string, byte[]?> Cache = new(StringComparer.Ordinal);
 
     public static ValueTask<WebResourceResponse?> HandleAsync(WebResourceRequest request, CancellationToken ct)
     {
         string  name = request.Path.Trim('/');
-        byte[]? json = Cache.GetOrAdd(name, Build);
+        // Widgets come and go with Umbra plugins, so that list is built on every request (it is small).
+        byte[]? json = name == "widgets.json" ? BuildWidgets() : Cache.GetOrAdd(name, Build);
         return ValueTask.FromResult(json is null ? null : new WebResourceResponse(json, "application/json", 200, "no-cache"));
     }
+
+    /// <summary>Builds the widget list once off the framework thread, so the first "Add widget" is not slow.</summary>
+    public static void WarmUp() => BuildWidgets();
+
+    private static byte[] BuildWidgets() => JsonSerializer.SerializeToUtf8Bytes(new WidgetCatalog(
+        Framework.Service<WidgetManager>().GetWidgetInfoList()
+            .OrderBy(w => w.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(w => new WidgetEntry(w.Id, w.Name, w.Description, string.Join(' ', w.Tags),
+                w.IsDeprecated ? w.DeprecatedMessage : null))
+            .ToList()
+    ), WebUiJson.Default.WidgetCatalog);
 
     private static byte[]? Build(string name) => name switch {
         "fa-icons.json" => JsonSerializer.SerializeToUtf8Bytes(new IconList(

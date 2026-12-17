@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref } from 'react';
 
 // Umbra stores colors as ImGui does: uint 0xAABBGGRR (red in the low byte).
 
@@ -182,7 +182,18 @@ export function ColorField({ value, onChange }: { value: number; onChange: (v: n
 }
 
 /** Single-line text; commits on Enter or blur. */
-export function TextField({ value, maxLength, onChange }: { value: string; maxLength?: number; onChange: (v: string) => void }) {
+export function TextField({
+  value,
+  maxLength,
+  onChange,
+  inputRef,
+}: {
+  value: string;
+  maxLength?: number;
+  onChange: (v: string) => void;
+  /** The input element, e.g. to insert at its cursor (inputs keep their selection after losing focus). */
+  inputRef?: Ref<HTMLInputElement>;
+}) {
   const [text, setText] = useState(value);
   const [editing, setEditing] = useState(false);
   const cancelled = useRef(false);
@@ -193,6 +204,7 @@ export function TextField({ value, maxLength, onChange }: { value: string; maxLe
 
   return (
     <input
+      ref={inputRef}
       className="umbra-input umbra-text-input"
       value={text}
       maxLength={maxLength}

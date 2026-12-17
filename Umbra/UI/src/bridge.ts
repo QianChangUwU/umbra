@@ -6,6 +6,7 @@ export const Channels = {
   settingsTabs: 'settings.tabs',
   widgetEditor: 'widget.editor',
   toolbar: 'toolbar.widgets',
+  popup: 'popup.content',
 } as const;
 
 export const formChannel = (formId: string) => `form.${formId}`;
@@ -13,6 +14,11 @@ export const formChannel = (formId: string) => `form.${formId}`;
 export const Commands = {
   settingsOpenClassic: 'settings.openClassic',
   windowClose: 'window.close',
+  scriptHelp: 'scriptHelp.get',
+  clipboardSet: 'clipboard.set',
+  popupSize: 'popup.size',
+  popupClick: 'popup.click',
+  popupContext: 'popup.context',
   formSet: 'form.set',
   formReset: 'form.reset',
   formRefresh: 'form.refresh',
@@ -52,6 +58,110 @@ export interface SettingsTabsState {
 
 export const openClassicSettings = (tabId: string) => invoke(Commands.settingsOpenClassic, { tabId });
 export const closeWindow = () => invoke(Commands.windowClose);
+export const setClipboard = (text: string) => invoke<boolean>(Commands.clipboardSet, { text });
+export const getScriptHelp = () => invoke<ScriptHelp>(Commands.scriptHelp);
+export const reportPopupSize = (seq: number, width: number, height: number) => invoke<boolean>(Commands.popupSize, { seq, width, height });
+export const clickPopupItem = (seq: number, path: string) => invoke<boolean>(Commands.popupClick, { seq, path });
+export const getPopupContext = (seq: number, path: string) => invoke<MenuContent | null>(Commands.popupContext, { seq, path });
+
+/** A toolbar popup's content, see src/WebUi/Popups/PopupModel.cs. */
+export interface PopupContent {
+  seq: number;
+  edge: 'top' | 'bottom' | 'floating';
+  rounded: boolean;
+  shadow: boolean;
+  pad: { left: number; top: number; right: number; bottom: number };
+  menu: MenuContent | null;
+  gearsets?: GearsetContent | null;
+}
+
+/** A game icon / FontAwesome / glyph / bitmap icon (as the icon picker), or a ULD texture part ("path:partsId:part"). */
+export interface PopupIcon {
+  kind: 'gameIcon' | 'faIcon' | 'glyph' | 'bitmapIcon' | 'uld';
+  value: number;
+  uld?: string;
+}
+
+export type Role = 'tank' | 'healer' | 'melee' | 'ranged' | 'caster' | 'crafter' | 'gatherer' | 'none';
+
+/** The gearset switcher, see GearsetSwitcherPopup.WebUi.cs. */
+export interface GearsetContent {
+  header: GearsetHeader | null;
+  role: Role | null;
+  gradientBackground: boolean;
+  gradientButtons: boolean;
+  gradientType: 'TB' | 'BT' | 'LR' | 'RL';
+  roleScrolling: boolean;
+  buttonWidth: number;
+  buttonHeight: number;
+  columns: { groups: GearsetGroup[] }[];
+}
+
+export interface GearsetHeader {
+  icon: PopupIcon | null;
+  name: string;
+  info: string;
+  itemLevel: string;
+  buttons: { path: string; icon: PopupIcon; tooltip: string; disabled: boolean }[];
+}
+
+export interface GearsetGroup {
+  role: Role;
+  title: string | null;
+  maxVisible: number;
+  items: GearsetButton[];
+}
+
+export interface GearsetButton {
+  path: string;
+  role: Role;
+  icon: PopupIcon | null;
+  name: string;
+  level: string;
+  itemLevel: string;
+  active: boolean;
+  capped: boolean;
+  meister: boolean;
+  xp: number | null;
+}
+
+export interface MenuContent {
+  fontSize: number;
+  spacing: number;
+  desaturate: boolean;
+  items: MenuEntry[];
+}
+
+export interface MenuEntry {
+  kind: 'button' | 'separator' | 'header' | 'group';
+  path: string;
+  label?: string;
+  altText?: string;
+  icon?: PopupIcon;
+  textColor?: string;
+  altTextColor?: string;
+  iconColor?: string;
+  selected?: boolean;
+  disabled?: boolean;
+  items?: MenuEntry[];
+}
+
+export interface ScriptHelpEntry {
+  name: string;
+  description: string;
+  /** Current value; placeholders only. */
+  value?: string;
+}
+
+export interface ScriptHelp {
+  title: string;
+  tabPlaceholders: string;
+  tabFunctions: string;
+  tabExamples: string;
+  placeholders: ScriptHelpEntry[];
+  functions: ScriptHelpEntry[];
+  examples: { title: string; description: string }[];
+}
 export const setFormValue = (form: string, field: string, value: unknown) =>
   invoke<boolean>(Commands.formSet, { form, field, value });
 export const invokeFormAction = (form: string, field: string, action: string, text?: string) =>
@@ -66,6 +176,11 @@ export const Resources = {
   icon: (id: number) => resourceUrl(`icon/${id}`),
   glyph: (codepoint: number) => resourceUrl(`glyph/${codepoint}`),
   bitmapIcon: (id: number) => resourceUrl(`bitmap/${id}`),
+  /** "ui/uld/Character:13:2" → one part of a ULD texture. */
+  uld: (spec: string) => {
+    const [path, parts, part] = spec.split(':');
+    return resourceUrl(`uld/${path.replace(/\//g, '~')}/${parts}/${part}`);
+  },
   faFont: () => resourceUrl('fa/font.otf'),
   data: (name: string) => resourceUrl(`data/${name}.json`),
 };
@@ -112,6 +227,11 @@ export interface ToolbarText {
   deleteBar: string;
   deleteBarConfirm: string;
   manageProfiles: string;
+  browserTitle: string;
+  /** "Add {0}" */
+  browserAdd: string;
+  browserAddNone: string;
+  profilesTitle: string;
 }
 
 export interface ToolbarState {
@@ -119,6 +239,9 @@ export interface ToolbarState {
   canPaste: boolean;
   /** Form with one page per aux bar (page id = bar id). */
   auxForm: string;
+  /** The toolbar profiles form, shown in a dialog. */
+  profilesForm: string;
+  activeProfile: string;
   text: ToolbarText;
 }
 
@@ -126,7 +249,7 @@ export const moveWidget = (widget: string, location: string, index: number) =>
   invoke<boolean>(Commands.toolbarMove, { widget, location, index });
 export const widgetAction = (widget: string, action: 'edit' | 'copy' | 'delete' | 'toggle') =>
   invoke<boolean>(Commands.toolbarWidget, { widget, action });
-export const columnAction = (location: string, action: 'add' | 'paste' | 'clear') =>
-  invoke<boolean>(Commands.toolbarColumn, { location, action });
+export const columnAction = (location: string, action: 'add' | 'paste' | 'clear', widget?: string) =>
+  invoke<boolean>(Commands.toolbarColumn, { location, action, widget });
 export const barAction = (action: 'create' | 'delete' | 'profiles', bar?: string) =>
   invoke<unknown>(Commands.toolbarBar, { action, bar });

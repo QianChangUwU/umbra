@@ -16,6 +16,15 @@ internal interface IUmbraWebWindow : IDisposable
     /// <summary>Open and actually drawn (false during cutscenes, GPose or with the UI hidden). Push data only then.</summary>
     bool   IsVisible { get; }
 
+    /// <summary>Whether the window has ImGui focus (popups close when they lose it).</summary>
+    bool IsFocused { get; }
+
+    /// <summary>Screen position of the window; set by popups every frame. Null lets ImGui decide.</summary>
+    Vector2? Position { get; set; }
+
+    /// <summary>Window size; set by popups from the measured content. Null keeps the current size.</summary>
+    Vector2? Size { get; set; }
+
     event Action? Closed;
 
     void Show();
@@ -31,7 +40,8 @@ internal interface IUmbraWebWindow : IDisposable
     void Emit(string eventName, object? payload = null);
 }
 
-internal sealed record WebUiWindowSpec(string Key, string Title, string Route, Vector2 Size, Vector2 MinSize, Vector2 MaxSize);
+/// <param name="Popup">A toolbar popup: not resizable, no remembered layout, no fade, always on top.</param>
+internal sealed record WebUiWindowSpec(string Key, string Title, string Route, Vector2 Size, Vector2 MinSize, Vector2 MaxSize, bool Popup = false);
 
 internal interface IWebUiHost : IDisposable
 {

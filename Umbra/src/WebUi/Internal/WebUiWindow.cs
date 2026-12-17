@@ -16,6 +16,10 @@ internal sealed class WebUiWindow : IUmbraWebWindow
     private readonly IWebWindow _web;
     private bool                _disposed;
 
+    // Theme colors last pushed to the page (fingerprint) and when they were last checked.
+    private ulong _themeSent;
+    private long  _themeCheckedAt;
+
     public WebUiWindow(string key, IWebWindow web)
     {
         Key  = key;
@@ -33,6 +37,29 @@ internal sealed class WebUiWindow : IUmbraWebWindow
             Hide();
             return null;
         });
+        OnCommand(WebUiContracts.CommandScriptHelp, _ => Pickers.ScriptHelpData.Build());
+        OnCommand(WebUiContracts.CommandClipboardSet, p => {
+            ImGui.SetClipboardText(p.GetProperty("text").GetString() ?? string.Empty);
+            return true;
+        });
+
+        Framework.DalamudFramework.Update += OnUpdate;
+    }
+
+    // Follows the active Umbra color theme: checked 4 times a second while visible, pushed only on change.
+    private void OnUpdate(IFramework _)
+    {
+        if (!_web.IsVisible) return;
+
+        long now = Environment.TickCount64;
+        if (now - _themeCheckedAt < 250) return;
+        _themeCheckedAt = now;
+
+        ulong fingerprint = ThemeTokens.Fingerprint();
+        if (fingerprint == _themeSent) return;
+
+        _themeSent = fingerprint;
+        SetState(WebUiContracts.ChannelTheme, ThemeTokens.Snapshot(), WebUiJson.Default.DictionaryStringString);
     }
 
     public void Show()
@@ -42,6 +69,20 @@ internal sealed class WebUiWindow : IUmbraWebWindow
     }
 
     public void Hide() => _web.IsOpen = false;
+
+    public bool IsFocused => _web.IsFocused;
+
+    public Vector2? Position
+    {
+        get => _web.Position;
+        set => _web.Position = value;
+    }
+
+    public Vector2? Size
+    {
+        get => _web.Size;
+        set => _web.Size = value;
+    }
 
     public void SetState<T>(string channel, T value, JsonTypeInfo<T> type) =>
         _web.Bridge.SetState(channel, JsonSerializer.SerializeToElement(value, type));
@@ -61,6 +102,7 @@ internal sealed class WebUiWindow : IUmbraWebWindow
         if (_disposed) return;
         _disposed    =  true;
         _web.Closed -= OnClosed;
+        Framework.DalamudFramework.Update -= OnUpdate;
         _web.Dispose();
         Disposed?.Invoke();
     }

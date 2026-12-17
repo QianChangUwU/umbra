@@ -60,12 +60,38 @@ internal partial class WidgetManager
         Toolbar.AllowAutoHide = true;
     }
 
+    private int           _devFrames;
+    private List<double>? _devTimes;
+    private Action<string>? _devReport;
+
+    /// <summary>Development: opens <paramref name="widget"/>'s popup and reports how long its first frames take.</summary>
+    internal bool DevOpenPopup(ToolbarWidget widget, Action<string> report)
+    {
+        if (widget.Popup is null) return false;
+        ClosePopup();
+        OpenPopup(widget, widget.Popup);
+        _devFrames = 10;
+        _devTimes  = [];
+        _devReport = report;
+        return true;
+    }
+
+    internal void DevClosePopup() => ClosePopup();
+
     [OnDraw(executionOrder: 0)]
     private void OnUpdatePopups()
     {
         if (_currentPopup is null || _currentActivator is null) return;
 
-        if (!_currentPopup.Render(_currentActivator)) {
+        long t0 = _devFrames > 0 ? global::System.Diagnostics.Stopwatch.GetTimestamp() : 0;
+        bool rendered = _currentPopup.Render(_currentActivator);
+
+        if (_devFrames > 0) {
+            _devTimes!.Add(global::System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds);
+            if (--_devFrames == 0) _devReport?.Invoke(string.Join(" ", _devTimes.Select(t => t.ToString("0.00"))));
+        }
+
+        if (!rendered) {
             ClosePopup();
             return;
         }

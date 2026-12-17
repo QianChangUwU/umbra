@@ -1,3 +1,4 @@
+using Umbra.WebUi.Popups;
 using System.Threading;
 using System.Threading.Tasks;
 using Umbra.WebUi.Internal;
@@ -36,6 +37,25 @@ internal sealed class WebUiService : IDisposable
     [ConfigVariable("WebUi.Enabled", "General", "Experimental")]
     public static bool Enabled { get; set; } = false;
 
+    /// <summary>Opt-in: toolbar popups that have a WebUI version (so far menus) open in the WebUI popup window.</summary>
+    [ConfigVariable("WebUi.Popups", "General", "Experimental")]
+    public static bool PopupsEnabled { get; set; } = false;
+
+    private WebUiPopupHost? _popupHost;
+
+    /// <summary>
+    /// The popup window, created on first use; null when WebUI popups are off or WebView is unavailable.
+    /// Must be read on the framework thread.
+    /// </summary>
+    internal WebUiPopupHost? PopupHost
+    {
+        get
+        {
+            if (!PopupsEnabled || Host is null) return null;
+            return _popupHost ??= new WebUiPopupHost(Host);
+        }
+    }
+
     public WebUiService(ICommandManager commands, IChatGui chat)
     {
         _commands    = commands;
@@ -56,6 +76,8 @@ internal sealed class WebUiService : IDisposable
         _commands.RemoveHandler("/umbra-webui");
         _settings?.Dispose();
         _widgetEditor?.Dispose();
+        _popupHost?.Dispose();
+        _popupHost = null;
         _host?.Dispose();
         _settings     = null;
         _widgetEditor = null;
@@ -115,6 +137,12 @@ internal sealed class WebUiService : IDisposable
                 var widgets = await Framework.DalamudFramework.RunOnFrameworkThread(
                     () => Framework.Service<Umbra.Widgets.System.WidgetManager>().GetWidgetInstances().ToList());
                 WebUiWidgetEditor.WarmUp(widgets);
+
+                Pickers.PickerData.WarmUp();
+                Popups.WebUiPopupHost.WarmUp(widgets);
+
+                // Create the popup window ahead of the first popup, so opening one only swaps content.
+                await Framework.DalamudFramework.RunOnFrameworkThread(() => _ = PopupHost);
             } catch (OperationCanceledException) {
                 // Umbra unloaded before the warm-up ran.
             } catch (Exception e) {
@@ -187,7 +215,7 @@ internal sealed class WebUiService : IDisposable
         string[] dev = args.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
         // Development driver: click/type inside the page without the mouse (see UI/src/lib/devDriver.ts).
         // /umbra-webui do click <text> | do type <text> | do enter <text> | do dump; "wdo" targets the widget editor.
-        if (dev.Length > 0 && dev[0] is "do" or "wdo") {
+        if (dev.Length > 0 && dev[0] is "do" or "wdo" or "pdo") {
             string verb = dev.Length > 1 ? dev[1] : "dump";
             string text = dev.Length > 2 ? string.Join(' ', dev[2..]) : "";
             var payload = new Dictionary<string, object> {
@@ -201,10 +229,32 @@ internal sealed class WebUiService : IDisposable
                 payload["text"] = text[..hash];
                 payload["nth"]  = nth;
             }
-            bool sent = dev[0] == "do"
-                ? _settings?.EmitDev("dev.do", payload) ?? false
-                : _widgetEditor is not null && Emit(_widgetEditor, payload);
+            bool sent = dev[0] switch {
+                "do"  => _settings?.EmitDev("dev.do", payload) ?? false,
+                "pdo" => _popupHost?.EmitDev("dev.do", payload) ?? false,
+                _     => _widgetEditor is not null && Emit(_widgetEditor, payload),
+            };
             if (!sent) _chat.PrintError("[Umbra] That WebUI window is not open.");
+            return;
+        }
+
+        // Development: /umbra-webui popup <n | name> opens that widget's popup; "popup close" closes it.
+        if (dev.Length > 0 && dev[0] == "popup") {
+            var manager = Framework.Service<Umbra.Widgets.System.WidgetManager>();
+            if (dev.Length > 1 && dev[1] == "close") {
+                manager.DevClosePopup();
+                return;
+            }
+            string arg = string.Join(' ', dev[1..]);
+            var widgets = manager.GetWidgetInstances().ToList();
+            ToolbarWidget? target = int.TryParse(arg, out int k) && k >= 1 && k <= widgets.Count
+                ? widgets[k - 1]
+                : widgets.FirstOrDefault(w => w.GetInstanceName().Contains(arg, StringComparison.OrdinalIgnoreCase) || w.Info.Id.Contains(arg, StringComparison.OrdinalIgnoreCase));
+            string name = target?.GetInstanceName() ?? arg;
+            bool web = PopupsEnabled && Host is not null;
+            if (target is null || !manager.DevOpenPopup(target, t => _chat.Print($"[Umbra] Popup {name} ({(web ? "WebUI" : "ImGui")}) first frames, ms: {t}"))) {
+                _chat.PrintError($"[Umbra] No popup for \"{arg}\".");
+            }
             return;
         }
 

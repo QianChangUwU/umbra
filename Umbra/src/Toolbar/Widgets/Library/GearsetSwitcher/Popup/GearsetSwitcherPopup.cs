@@ -33,6 +33,9 @@ internal sealed partial class GearsetSwitcherPopup : WidgetPopup
 
     protected override void OnOpen()
     {
+        // The WebUI version builds its view from the repository (GearsetSwitcherPopup.WebUi.cs): no nodes.
+        if (IsWebUi) return;
+
         HeaderNode.Style.IsVisible = _showHeader;
         CurrentGearset             = GearsetRepository.CurrentGearset!;
 
@@ -50,6 +53,8 @@ internal sealed partial class GearsetSwitcherPopup : WidgetPopup
 
     protected override void OnClose()
     {
+        if (IsWebUi) return;
+
         GearsetRepository.OnGearsetCreated  -= OnGearsetCreatedOrUpdated;
         GearsetRepository.OnGearsetChanged  -= OnGearsetCreatedOrUpdated;
         GearsetRepository.OnGearsetRemoved  -= OnGearsetRemoved;
@@ -69,6 +74,8 @@ internal sealed partial class GearsetSwitcherPopup : WidgetPopup
         }
 
         CurrentGearset = GearsetRepository.CurrentGearset!;
+
+        if (IsWebUi) return;
 
         UpdateHeaderNodes();
         UpdateGroupPositions();

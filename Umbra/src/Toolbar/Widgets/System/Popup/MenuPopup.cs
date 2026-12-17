@@ -1,4 +1,7 @@
 ﻿using System.Collections.Immutable;
+using Dalamud.Game.Text;
+using Dalamud.Game.Text.SeStringHandling;
+using Umbra.WebUi.Popups;
 
 namespace Umbra.Widgets;
 
@@ -110,6 +113,83 @@ public sealed partial class MenuPopup : WidgetPopup
             }
         }
     }
+
+    internal override bool HasWebUi => true;
+
+    internal override PopupBody BuildWebUiBody(Dictionary<string, Action> clicks) => new(Menu: BuildWebUiMenu(clicks));
+
+    private MenuContent BuildWebUiMenu(Dictionary<string, Action> clicks)
+    {
+        List<MenuEntry> entries = [];
+        int index = 0;
+
+        foreach (Node child in Node.ChildNodes) {
+            if (!_items.TryGetValue(child, out IMenuItem? item)) continue;
+            MenuEntry? entry = BuildEntry(item, (index++).ToString(), clicks);
+            if (entry is not null) entries.Add(entry);
+        }
+
+        return new(PopupFontSize, VerticalItemSpacing, DesaturateMenuIcons, entries);
+    }
+
+    private static MenuEntry? BuildEntry(IMenuItem item, string path, Dictionary<string, Action> clicks)
+    {
+        if (item.Node.Style.IsVisible == false) return null;
+
+        switch (item) {
+            case Button button: {
+                bool disabled = button.Node.IsDisabled;
+                if (!disabled) {
+                    Node node = button.Node;
+                    clicks[path] = () => { if (!node.IsDisabled) WebUiPopupHost.Click(node); };
+                }
+
+                return new(
+                    "button",
+                    path,
+                    Label: button.Label.ExtractText(),
+                    AltText: NullIfEmpty(button.AltText.ExtractText()),
+                    Icon: ToMenuIcon(button.Icon),
+                    TextColor: ToCss(button.TextColor),
+                    AltTextColor: ToCss(button.AltTextColor),
+                    IconColor: ToCss(button.IconColor),
+                    Selected: button.Selected ? true : null,
+                    Disabled: disabled ? true : null
+                );
+            }
+            case Separator:
+                return new("separator", path);
+            case Header header:
+                return new("header", path, Label: header.Label.ExtractText());
+            case Group group: {
+                List<MenuEntry> children = [];
+                int index = 0;
+
+                foreach (IMenuItem child in group.ItemsInOrder) {
+                    MenuEntry? entry = BuildEntry(child, $"{path}.{index++}", clicks);
+                    if (entry is not null) children.Add(entry);
+                }
+
+                if (!children.Any(c => c.Kind == "button")) return null;
+                return new("group", path, Label: NullIfEmpty(group.Label.ExtractText()), Items: children);
+            }
+            default:
+                return null;
+        }
+    }
+
+    private static string? NullIfEmpty(string text) => string.IsNullOrWhiteSpace(text) ? null : text;
+
+    private static string? ToCss(Color? color) =>
+        color is { } c ? WebUi.Internal.ThemeTokens.ToCss(c.ToUInt()) : null;
+
+    private static MenuIcon? ToMenuIcon(object? icon) => icon switch {
+        uint id when id > 0          => new("gameIcon", id),
+        FontAwesomeIcon fa           => new("faIcon", (uint)fa),
+        SeIconChar glyph             => new("glyph", (uint)glyph),
+        BitmapFontIcon bitmap        => new("bitmapIcon", (uint)bitmap),
+        _                            => null,
+    };
 
     protected override bool CanOpen()
     {

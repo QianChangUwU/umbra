@@ -68,7 +68,9 @@ internal sealed class WebUiSettingsController(IWebUiHost host) : IDisposable
         // The toolbar page is a view of its own (columns, drag and drop); its aux bar settings are a form.
         var auxForm = new FormBinding(window, new AuxBarFormSource());
         _forms[typeof(AuxBarFormSource)] = auxForm;
-        _toolbar = new ToolbarBinding(window, auxForm.FormId);
+        var profilesForm = new FormBinding(window, new ToolbarProfilesFormSource());
+        _forms[typeof(ToolbarProfilesFormSource)] = profilesForm;
+        _toolbar = new ToolbarBinding(window, auxForm.FormId, profilesForm.FormId);
 
         window.OnCommand(WebUiContracts.CommandSettingsOpenClassic, OpenClassic);
         window.OnCommand(WebUiContracts.CommandFormSet,   p => FindForm(p)?.Set(p.GetProperty("field").GetString()!, p.GetProperty("value")) ?? false);

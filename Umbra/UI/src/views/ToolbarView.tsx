@@ -11,7 +11,9 @@ import {
   type ToolbarText,
   type ToolbarWidgetItem,
 } from '../bridge';
+import { prefetchWidgets, WidgetBrowserDialog } from './WidgetBrowser';
 import { FormView } from '../forms/FormView';
+import { FormDialog } from '../forms/FormDialog';
 import { useDalamudChannel } from '../lib/dalamud-webview/react';
 
 /** A pending drop: the widget goes to `location` at `index` (counted without the widget itself). */
@@ -40,6 +42,9 @@ export function ToolbarView() {
   const [barId, setBarId] = useState('main');
   const [confirmBar, setConfirmBar] = useState(false);
   const [drag, setDrag] = useState<Drag>();
+  const [browse, setBrowse] = useState<string>();
+  const [profiles, setProfiles] = useState(false);
+  useEffect(prefetchWidgets, []);
 
   // An optimistic copy of the layout after a drop, until C# publishes the real one.
   const [local, setLocal] = useState<ToolbarBar[]>();
@@ -107,7 +112,7 @@ export function ToolbarView() {
                 {text.deleteBar}
               </button>
             ))}
-          <button className="umbra-button" onClick={() => void barAction('profiles')}>
+          <button className="umbra-button" title={state.activeProfile} onClick={() => setProfiles(true)}>
             {text.manageProfiles}
           </button>
         </div>
@@ -127,10 +132,21 @@ export function ToolbarView() {
               drag={drag}
               onDrag={setDrag}
               onDrop={drop}
+              onAdd={() => setBrowse(column.location)}
             />
           ))}
         </div>
       </div>
+      {profiles && (
+        <FormDialog title={`${text.profilesTitle} · ${state.activeProfile}`} formId={state.profilesForm} onClose={() => setProfiles(false)} />
+      )}
+      {browse && (
+        <WidgetBrowserDialog
+          text={text}
+          onAdd={id => void columnAction(browse, 'add', id)}
+          onClose={() => setBrowse(undefined)}
+        />
+      )}
     </div>
   );
 }
@@ -142,7 +158,9 @@ function Column({
   drag,
   onDrag,
   onDrop,
+  onAdd,
 }: {
+  onAdd: () => void;
   column: ToolbarColumn;
   text: ToolbarText;
   canPaste: boolean;
@@ -208,7 +226,7 @@ function Column({
       </div>
 
       <footer className="umbra-toolbar-column-footer">
-        <button className="umbra-button is-small" onClick={() => void columnAction(column.location, 'add')}>
+        <button className="umbra-button is-small" onClick={onAdd}>
           + {text.addWidget}
         </button>
         {canPaste && (

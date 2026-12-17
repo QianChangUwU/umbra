@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { SettingsView } from './views/SettingsView';
 import { WidgetEditorView } from './views/WidgetEditorView';
+import { PopupView } from './views/PopupView';
 
 /** Every Umbra WebUI window loads this one build; the hash says which view it shows. */
 function useRoute(): string {
@@ -22,6 +23,8 @@ export function App() {
       return <SettingsView />;
     case 'widget':
       return <WidgetEditorView />;
+    case 'popup':
+      return <PopupView />;
     default:
       return <div className="umbra-empty">Unknown view: {route || '(none)'}</div>;
   }

@@ -360,6 +360,8 @@
   "CVAR.General.UiScale.Description": "The interface scale factor for all Umbra elements. This value is a percentage of the default size. Hit enter to apply the given value. Note that input elements are not affected by this setting. Use the global font scaling setting in Dalamud settings for those instead.",
   "CVAR.WebUi.Enabled.Name": "Use the new interface (WebUI, experimental)",
   "CVAR.WebUi.Enabled.Description": "Opens windows that already have a new web-based version in it (so far: the widget configuration window). Requires a Dalamud build with WebView (Soil). Without it, Umbra keeps using the classic windows.",
+  "CVAR.WebUi.Popups.Name": "Use the new interface for popup menus (WebUI, experimental)",
+  "CVAR.WebUi.Popups.Description": "Shows menu popups (currencies, main menu, marker control, online status, ...) with the new web-based interface. Requires a Dalamud build with WebView (Soil); without it the classic popups are used.",
   "CVAR.General.UseGameMouseCursor.Name": "Use the game's mouse cursor",
   "CVAR.General.UseGameMouseCursor.Description": "Whether to use the game's mouse cursor instead of the OS default cursor. Note that this is a global setting that affects other Dalamud plugins as well. If another plugin already changes this setting, changing it here may have no effect.",
   "CVAR.General.ShowInputControlDescriptions.Name": "Show input field descriptions",

@@ -18,6 +18,9 @@ internal sealed class WarmUpHost : IWebUiHost
         public string Key    => key;
         public bool   IsOpen => false;
         public bool   IsVisible => false;
+        public bool   IsFocused => false;
+        public Vector2? Position { get; set; }
+        public Vector2? Size     { get; set; }
 
         public event Action? Closed { add { } remove { } }
 

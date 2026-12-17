@@ -7,8 +7,29 @@ internal static class WebUiContracts
 {
     public const string ChannelSettingsTabs = "settings.tabs";
 
+    /// <summary>Umbra's theme colors as CSS custom properties (name → value), see <c>Internal/ThemeTokens.cs</c>.</summary>
+    public const string ChannelTheme = "umbra.theme";
+
     public const string CommandSettingsOpenClassic = "settings.openClassic";
     public const string CommandWindowClose         = "window.close";
+
+    /// <summary>Script help data (placeholders with current values, functions, examples). Any window.</summary>
+    public const string CommandScriptHelp = "scriptHelp.get";
+
+    /// <summary>Puts text on the system clipboard through ImGui. Any window.</summary>
+    public const string CommandClipboardSet = "clipboard.set";
+
+    /// <summary>The open toolbar popup's content (a menu snapshot); the popup window shows it.</summary>
+    public const string ChannelPopup = "popup.content";
+
+    /// <summary>The page reports the measured size of the popup box: { seq, width, height }.</summary>
+    public const string CommandPopupSize = "popup.size";
+
+    /// <summary>A menu item was clicked: { seq, path }.</summary>
+    public const string CommandPopupClick = "popup.click";
+
+    /// <summary>Right click on a popup entry: { seq, path } → its context menu (a MenuContent) or null.</summary>
+    public const string CommandPopupContext = "popup.context";
 
     /// <summary>Full <c>FormState</c> of form <paramref name="formId"/>.</summary>
     public static string FormChannel(string formId) => $"form.{formId}";

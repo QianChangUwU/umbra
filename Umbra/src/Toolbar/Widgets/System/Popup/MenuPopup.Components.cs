@@ -260,6 +260,17 @@ public sealed partial class MenuPopup
             if (item is Button button) button.Node.OnClick += _ => OnButtonClicked?.Invoke(item);
         }
 
+        /// <summary>The items in display order (for the WebUI popup).</summary>
+        internal IEnumerable<IMenuItem> ItemsInOrder
+        {
+            get
+            {
+                foreach (Node node in ContentNode.ChildNodes) {
+                    if (_items.TryGetValue(node, out IMenuItem? item)) yield return item;
+                }
+            }
+        }
+
         public T Get<T>(string id) where T : IMenuItem
         {
             Node? node = ContentNode.QuerySelector(id);

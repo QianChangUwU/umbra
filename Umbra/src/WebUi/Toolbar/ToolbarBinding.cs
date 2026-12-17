@@ -23,6 +23,7 @@ internal sealed class ToolbarBinding : IDisposable
 
     private readonly IUmbraWebWindow _window;
     private readonly string          _auxForm;
+    private readonly string          _profilesForm;
     private readonly WidgetManager   _widgets = Framework.Service<WidgetManager>();
     private readonly AuxBarManager   _auxBars = Framework.Service<AuxBarManager>();
 
@@ -30,10 +31,11 @@ internal sealed class ToolbarBinding : IDisposable
     private string _lastJson = "";
     private long   _nextPoll;
 
-    public ToolbarBinding(IUmbraWebWindow window, string auxForm)
+    public ToolbarBinding(IUmbraWebWindow window, string auxForm, string profilesForm)
     {
-        _window  = window;
-        _auxForm = auxForm;
+        _window       = window;
+        _auxForm      = auxForm;
+        _profilesForm = profilesForm;
 
         _widgets.OnWidgetCreated   += OnWidgetEvent;
         _widgets.OnWidgetRemoved   += OnWidgetEvent;
@@ -100,7 +102,7 @@ internal sealed class ToolbarBinding : IDisposable
             bars.Add(new(aux.Id, aux.Name, aux.IsEnabled, true, aux.Id != "aux", [Column(all, aux.Id, aux.Name)]));
         }
 
-        return new(bars, _widgets.CanCreateInstanceFromClipboard(), _auxForm, Text());
+        return new(bars, _widgets.CanCreateInstanceFromClipboard(), _auxForm, _profilesForm, _widgets.GetActiveProfileName(), Text());
     }
 
     private static ToolbarColumn Column(List<ToolbarWidget> all, string location, string name)
@@ -142,7 +144,11 @@ internal sealed class ToolbarBinding : IDisposable
         I18N.Translate("Settings.WidgetsModule.CreateBar"),
         I18N.Translate("Settings.WidgetsModule.DeleteBar"),
         I18N.Translate("Settings.WidgetsModule.DeleteBarConfirmation.Message", "{0}"),
-        I18N.Translate("Settings.WidgetsModule.ManageProfiles")
+        I18N.Translate("Settings.WidgetsModule.ManageProfiles"),
+        I18N.Translate("Settings.AddWidgetWindow.Title"),
+        I18N.Translate("Settings.AddWidgetWindow.AddButton", "{0}"),
+        I18N.Translate("Settings.AddWidgetWindow.AddButtonNone"),
+        I18N.Translate("ToolbarProfilesWindow.Title")
     );
 
     // ------------------------------------------------------------------ commands
@@ -204,7 +210,10 @@ internal sealed class ToolbarBinding : IDisposable
         return true;
     }
 
-    /// <summary>Payload <c>{ location, action }</c>: add (widget browser), paste or clear.</summary>
+    /// <summary>
+    /// Payload <c>{ location, action, widget? }</c>: add (the widget id chosen in the page's widget browser;
+    /// without one the classic browser opens), paste or clear.
+    /// </summary>
     private object? ColumnAction(JsonElement p)
     {
         string location = p.GetProperty("location").GetString() ?? "";
@@ -212,7 +221,12 @@ internal sealed class ToolbarBinding : IDisposable
 
         switch (p.GetProperty("action").GetString()) {
             case "add":
-                // The widget browser is migrated with the other windows (P2); the classic one is used until then.
+                if (p.TryGetProperty("widget", out JsonElement id) && id.GetString() is { } widgetId) {
+                    if (_widgets.GetWidgetInfoList().All(wi => wi.Id != widgetId)) return false;
+                    _widgets.CreateWidget(widgetId, location);
+                    break;
+                }
+
                 Framework.Service<WindowManager>().Present("AddWidgetWindow", new WidgetBrowserWindow(), window => {
                     if (window.SelectedWidgetId is null) return;
                     if (_widgets.GetWidgetInfoList().All(wi => wi.Id != window.SelectedWidgetId)) return;

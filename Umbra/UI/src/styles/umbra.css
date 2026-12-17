@@ -1,23 +1,48 @@
 /*
  * Umbra WebUI base theme. Everything is expressed through the CSS variables below and stable
  * "umbra-*" class names, so user themes can override either without touching the build.
+ *
+ * Colors follow Umbra's active color theme: C# pushes each theme color as --umbra-c-<category>-<name>
+ * (lib/theme.ts). The variables below use those, falling back to Umbra's built-in theme.
  */
 :root {
   --umbra-font: "Microsoft YaHei UI", "Segoe UI", sans-serif;
   --umbra-font-size: 13px;
-  --umbra-text: #e8e6e3;
-  --umbra-text-muted: rgba(232, 230, 227, 0.6);
-  --umbra-bg: #1b1c21;
-  --umbra-bg-raised: #23252b;
-  --umbra-bg-sunken: #15161a;
-  --umbra-border: rgba(255, 255, 255, 0.08);
-  --umbra-accent: #4f7cff;
-  --umbra-accent-soft: rgba(79, 124, 255, 0.22);
+
+  --umbra-text: var(--umbra-c-window-text, rgb(208, 208, 208));
+  --umbra-text-muted: var(--umbra-c-window-text-muted, rgba(192, 192, 192, 0.69));
+  --umbra-text-bright: var(--umbra-c-window-text-light, rgb(255, 255, 255));
+  --umbra-bg: var(--umbra-c-window-background, rgb(33, 32, 33));
+  --umbra-bg-raised: var(--umbra-c-window-background-light, rgb(41, 40, 41));
+  --umbra-bg-sunken: var(--umbra-c-window-titlebar-background, rgb(16, 16, 16));
+  --umbra-border: var(--umbra-c-window-border, rgb(72, 72, 72));
+  --umbra-accent: var(--umbra-c-window-accent-color, rgb(185, 142, 76));
+  --umbra-accent-soft: color-mix(in srgb, var(--umbra-accent) 24%, transparent);
+  --umbra-on-accent: rgb(255, 255, 255);
+  --umbra-divider: color-mix(in srgb, var(--umbra-border) 55%, transparent);
+  --umbra-hover: color-mix(in srgb, var(--umbra-text) 7%, transparent);
+  --umbra-hover-strong: color-mix(in srgb, var(--umbra-text) 12%, transparent);
+
+  --umbra-title-text: var(--umbra-c-window-titlebar-text, rgb(208, 208, 208));
+  --umbra-title-border: var(--umbra-c-window-titlebar-border, rgb(64, 64, 64));
+  --umbra-close-hover: var(--umbra-c-window-titlebar-close-button-hover, rgb(144, 64, 48));
+
+  --umbra-input-bg: var(--umbra-c-input-background, rgb(21, 21, 21));
+  --umbra-input-bg-hover: var(--umbra-c-input-background-hover, rgb(33, 32, 33));
+  --umbra-input-border: var(--umbra-c-input-border, rgb(64, 64, 64));
+  --umbra-input-border-hover: var(--umbra-c-input-border-hover, rgb(112, 112, 112));
+  --umbra-input-text: var(--umbra-c-input-text, rgb(208, 208, 208));
+  --umbra-input-off: color-mix(in srgb, var(--umbra-input-text) 18%, transparent);
+
+  --umbra-danger: rgb(229, 72, 77);
+  --umbra-warning: rgb(245, 165, 36);
+  --umbra-shadow: rgba(0, 0, 0, 0.45);
+
   --umbra-radius: 8px;
   --umbra-header-height: 38px;
   --umbra-scrollbar-size: 10px;
-  --umbra-scrollbar-thumb: rgba(255, 255, 255, 0.16);
-  --umbra-scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
+  --umbra-scrollbar-thumb: var(--umbra-c-window-scrollbar-thumb, rgb(72, 72, 72));
+  --umbra-scrollbar-thumb-hover: var(--umbra-c-window-scrollbar-thumb-hover, rgb(128, 128, 128));
   --umbra-scrollbar-thumb-active: var(--umbra-accent);
 }
 
@@ -44,12 +69,12 @@ button { font: inherit; color: inherit; }
 }
 .umbra-window-header {
   flex: none; height: var(--umbra-header-height); display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px;
-  background: var(--umbra-bg-sunken); border-bottom: 1px solid var(--umbra-border); cursor: default;
+  background: var(--umbra-bg-sunken); border-bottom: 1px solid var(--umbra-title-border); cursor: default;
 }
 .umbra-window-icon { width: 20px; height: 20px; }
-.umbra-window-title { flex: 1; font-weight: 600; }
+.umbra-window-title { flex: 1; font-weight: 600; color: var(--umbra-title-text); }
 .umbra-window-close { width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
-.umbra-window-close:hover { background: rgba(255, 80, 80, 0.35); }
+.umbra-window-close:hover { background: var(--umbra-close-hover); }
 .umbra-window-body { flex: 1; min-height: 0; }
 .umbra-window-footer { flex: none; padding: 6px 12px; border-top: 1px solid var(--umbra-border); background: var(--umbra-bg-sunken); }
 .umbra-window-resize { position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; }
@@ -60,7 +85,7 @@ button { font: inherit; color: inherit; }
   display: block; width: 100%; text-align: left; padding: 9px 12px; margin-bottom: 3px;
   border: 0; border-radius: 6px; background: transparent; cursor: pointer; opacity: 0.8;
 }
-.umbra-settings-tab:hover { background: rgba(255, 255, 255, 0.05); opacity: 1; }
+.umbra-settings-tab:hover { background: var(--umbra-hover); opacity: 1; }
 .umbra-settings-tab.is-active { background: var(--umbra-accent-soft); opacity: 1; }
 .umbra-settings-content { flex: 1; min-width: 0; overflow-y: auto; padding: 14px; }
 
@@ -81,46 +106,51 @@ button { font: inherit; color: inherit; }
   display: block; width: 100%; text-align: left; padding: 7px 10px; margin-bottom: 2px;
   border: 0; border-radius: 6px; background: transparent; cursor: pointer; opacity: 0.8;
 }
-.umbra-form-nav-item:hover { background: rgba(255, 255, 255, 0.05); opacity: 1; }
+.umbra-form-nav-item:hover { background: var(--umbra-hover); opacity: 1; }
 .umbra-form-nav-item.is-active { background: var(--umbra-accent-soft); opacity: 1; }
 .umbra-form-fields { flex: 1; min-width: 0; overflow-y: auto; padding: 12px 16px; }
 .umbra-loading { padding: 20px; }
 
-.umbra-field { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 12px; border-radius: 6px; }
-.umbra-field:hover { background: rgba(255, 255, 255, 0.03); }
-.umbra-field + .umbra-field { border-top: 1px solid var(--umbra-border); }
+.umbra-field { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 12px; border-radius: 6px; }
+.umbra-field:hover { background: color-mix(in srgb, var(--umbra-text) 4%, transparent); }
+/* Row divider: a straight line inset from the rounded corners (a border would bend with border-radius). */
+.umbra-field + .umbra-field::before {
+  content: ""; position: absolute; top: 0; left: 12px; right: 12px; height: 1px; background: var(--umbra-divider); pointer-events: none;
+}
+.umbra-field:hover::before, .umbra-field:hover + .umbra-field::before { opacity: 0; }
 .umbra-field-text { flex: 1 1 220px; min-width: 0; }
 .umbra-field-label { display: flex; align-items: center; gap: 8px; font-weight: 500; }
 .umbra-field-description { margin-top: 3px; font-size: 12px; color: var(--umbra-text-muted); white-space: pre-line; }
-.umbra-field-badge { padding: 1px 6px; border-radius: 4px; font-size: 11px; background: rgba(255, 170, 60, 0.18); color: #ffbe6b; font-weight: 400; }
+.umbra-field-badge { padding: 1px 6px; border-radius: 4px; font-size: 11px; background: color-mix(in srgb, var(--umbra-warning) 18%, transparent); color: var(--umbra-warning); font-weight: 400; }
 .umbra-field-context { font-size: 11px; color: var(--umbra-text-muted); font-weight: 400; }
 .umbra-field-control { flex: none; display: flex; align-items: center; gap: 6px; margin-left: auto; }
 .umbra-field-reset { width: 26px; height: 26px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; color: var(--umbra-text-muted); }
-.umbra-field-reset:hover { background: rgba(255, 255, 255, 0.08); color: var(--umbra-text); }
+.umbra-field-reset:hover { background: var(--umbra-hover-strong); color: var(--umbra-text); }
 
 .umbra-input {
-  height: 28px; padding: 0 8px; font: inherit; color: var(--umbra-text);
-  background: var(--umbra-bg-sunken); border: 1px solid var(--umbra-border); border-radius: 6px; outline: none; user-select: text;
+  height: 28px; padding: 0 8px; font: inherit; color: var(--umbra-input-text);
+  background: var(--umbra-input-bg); border: 1px solid var(--umbra-input-border); border-radius: 6px; outline: none; user-select: text;
 }
+.umbra-input:hover { border-color: var(--umbra-input-border-hover); }
 .umbra-input:focus { border-color: var(--umbra-accent); }
 
-.umbra-toggle { position: relative; width: 38px; height: 22px; padding: 0; border: 0; border-radius: 11px; background: rgba(255, 255, 255, 0.15); cursor: pointer; transition: background 0.15s; }
+.umbra-toggle { position: relative; width: 38px; height: 22px; padding: 0; border: 0; border-radius: 11px; background: var(--umbra-input-off); cursor: pointer; transition: background 0.15s; }
 .umbra-toggle.is-on { background: var(--umbra-accent); }
-.umbra-toggle-knob { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.umbra-toggle-knob { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--umbra-on-accent); transition: transform 0.15s; }
 .umbra-toggle.is-on .umbra-toggle-knob { transform: translateX(16px); }
 
 .umbra-select {
   display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 160px; height: 28px; padding: 0 10px;
-  background: var(--umbra-bg-sunken); border: 1px solid var(--umbra-border); border-radius: 6px; cursor: pointer;
+  color: var(--umbra-input-text); background: var(--umbra-input-bg); border: 1px solid var(--umbra-input-border); border-radius: 6px; cursor: pointer;
 }
 .umbra-select:hover { border-color: var(--umbra-accent); }
 .umbra-select-caret { color: var(--umbra-text-muted); }
 .umbra-select-list {
   position: fixed; z-index: 100; overflow-y: auto; padding: 4px;
-  background: var(--umbra-bg-raised); border: 1px solid var(--umbra-border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  background: var(--umbra-bg-raised); border: 1px solid var(--umbra-border); border-radius: 8px; box-shadow: 0 8px 24px var(--umbra-shadow);
 }
 .umbra-select-option { padding: 6px 10px; border-radius: 5px; cursor: pointer; white-space: nowrap; }
-.umbra-select-option:hover { background: rgba(255, 255, 255, 0.07); }
+.umbra-select-option:hover { background: var(--umbra-hover); }
 .umbra-select-option.is-selected { background: var(--umbra-accent-soft); }
 
 .umbra-number { display: flex; align-items: center; gap: 8px; }
@@ -130,11 +160,11 @@ button { font: inherit; color: inherit; }
 }
 .umbra-slider::-webkit-slider-runnable-track {
   height: 4px; border-radius: 2px;
-  background: linear-gradient(to right, var(--umbra-accent) var(--fill, 0%), rgba(255, 255, 255, 0.14) var(--fill, 0%));
+  background: linear-gradient(to right, var(--umbra-accent) var(--fill, 0%), var(--umbra-input-off) var(--fill, 0%));
 }
 .umbra-slider::-webkit-slider-thumb {
   -webkit-appearance: none; appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%;
-  background: #fff; border: 3px solid var(--umbra-accent); box-sizing: border-box;
+  background: var(--umbra-on-accent); border: 3px solid var(--umbra-accent); box-sizing: border-box;
 }
 .umbra-slider:focus { outline: none; }
 .umbra-slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px var(--umbra-accent-soft); }
@@ -146,8 +176,8 @@ button { font: inherit; color: inherit; }
   color: var(--umbra-text-muted); border-bottom: 1px solid var(--umbra-border);
 }
 .umbra-form-section:first-child { margin-top: 0; }
-.umbra-form-section + .umbra-field { border-top: 0; }
-.umbra-field-badge.is-info { background: var(--umbra-accent-soft); color: #a9bfff; }
+.umbra-form-section + .umbra-field::before { content: none; }
+.umbra-field-badge.is-info { background: var(--umbra-accent-soft); color: var(--umbra-text-bright); }
 .umbra-text-input { width: 220px; }
 .umbra-button:disabled { opacity: 0.45; cursor: default; border-color: var(--umbra-border); }
 .umbra-button.is-quiet { background: transparent; }
@@ -165,7 +195,7 @@ button { font: inherit; color: inherit; }
 .umbra-color-swatch:hover { border-color: var(--umbra-accent); }
 .umbra-color-popover {
   position: fixed; z-index: 100; display: flex; flex-direction: column; gap: 10px; padding: 10px;
-  background: var(--umbra-bg-raised); border: 1px solid var(--umbra-border); border-radius: 8px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  background: var(--umbra-bg-raised); border: 1px solid var(--umbra-border); border-radius: 8px; box-shadow: 0 8px 24px var(--umbra-shadow);
 }
 .umbra-color-sv { position: relative; height: 150px; border-radius: 6px; cursor: crosshair; touch-action: none; }
 .umbra-color-sv-white { position: absolute; inset: 0; border-radius: 6px; background: linear-gradient(to right, #fff, transparent); }
@@ -196,14 +226,14 @@ button { font: inherit; color: inherit; }
 .umbra-icon-img { display: block; object-fit: contain; }
 .umbra-icon-field {
   display: flex; align-items: center; gap: 8px; min-width: 90px; height: 36px; padding: 0 8px;
-  background: var(--umbra-bg-sunken); border: 1px solid var(--umbra-border); border-radius: 6px; cursor: pointer;
+  background: var(--umbra-input-bg); border: 1px solid var(--umbra-input-border); border-radius: 6px; cursor: pointer;
 }
 .umbra-icon-field:hover { border-color: var(--umbra-accent); }
 
-.umbra-dialog-backdrop { position: fixed; inset: 0; z-index: 200; border-radius: var(--umbra-radius); display: flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45); }
+.umbra-dialog-backdrop { position: fixed; inset: 0; z-index: 200; border-radius: var(--umbra-radius); display: flex; align-items: center; justify-content: center; background: var(--umbra-shadow); }
 .umbra-dialog {
   display: flex; flex-direction: column; background: var(--umbra-bg); border: 1px solid var(--umbra-border); border-radius: var(--umbra-radius);
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55); overflow: hidden;
+  box-shadow: 0 12px 40px var(--umbra-shadow); overflow: hidden;
 }
 .umbra-dialog-header {
   flex: none; display: flex; align-items: center; justify-content: space-between; height: 36px; padding: 0 6px 0 12px;
@@ -233,9 +263,9 @@ button { font: inherit; color: inherit; }
 .umbra-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .umbra-action-input { width: 200px; }
 .umbra-action-confirm { color: var(--umbra-text-muted); max-width: 320px; }
-.umbra-button.is-primary { background: var(--umbra-accent); border-color: var(--umbra-accent); color: #fff; }
-.umbra-button.is-danger { border-color: rgba(229, 72, 77, 0.6); color: #ff8a8d; }
-.umbra-button.is-danger:hover { background: rgba(229, 72, 77, 0.18); border-color: #e5484d; }
+.umbra-button.is-primary { background: var(--umbra-accent); border-color: var(--umbra-accent); color: var(--umbra-on-accent); }
+.umbra-button.is-danger { border-color: color-mix(in srgb, var(--umbra-danger) 60%, transparent); color: color-mix(in srgb, var(--umbra-danger) 70%, white); }
+.umbra-button.is-danger:hover { background: color-mix(in srgb, var(--umbra-danger) 18%, transparent); border-color: var(--umbra-danger); }
 
 /* ---------------------------------------------------------------- toolbar widgets page */
 .umbra-toolbar { display: flex; height: 100%; min-height: 0; }
@@ -250,7 +280,7 @@ button { font: inherit; color: inherit; }
 .umbra-form-fields.is-embedded { overflow: visible; padding: 0; }
 .umbra-toolbar-column {
   display: flex; flex-direction: column; min-height: 0; border: 1px solid var(--umbra-border); border-radius: var(--umbra-radius);
-  background: rgba(255, 255, 255, 0.02);
+  background: color-mix(in srgb, var(--umbra-text) 2%, transparent);
 }
 .umbra-toolbar-column-header { display: flex; align-items: center; gap: 6px; padding: 8px 10px; border-bottom: 1px solid var(--umbra-border); }
 .umbra-toolbar-column-name { font-weight: 600; }
@@ -264,14 +294,14 @@ button { font: inherit; color: inherit; }
 }
 .umbra-toolbar-item:hover { border-color: var(--umbra-border); }
 .umbra-toolbar-item.is-disabled .umbra-toolbar-item-name { opacity: 0.45; text-decoration: line-through; }
-.umbra-toolbar-item.is-confirm { cursor: default; border-color: rgba(229, 72, 77, 0.5); }
+.umbra-toolbar-item.is-confirm { cursor: default; border-color: color-mix(in srgb, var(--umbra-danger) 50%, transparent); }
 .umbra-toolbar-item-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .umbra-toolbar-item.is-confirm .umbra-toolbar-item-name { white-space: normal; font-size: 12px; color: var(--umbra-text-muted); }
 .umbra-toolbar-item-buttons { display: none; gap: 2px; }
 .umbra-toolbar-item:hover .umbra-toolbar-item-buttons,
 .umbra-toolbar-item.is-hover .umbra-toolbar-item-buttons { display: flex; }
 .umbra-toolbar-grip { color: var(--umbra-text-muted); font-size: 11px; letter-spacing: -2px; }
-.umbra-toolbar-deprecated { color: #f5a524; cursor: help; }
+.umbra-toolbar-deprecated { color: var(--umbra-warning); cursor: help; }
 .umbra-toolbar-toggle {
   width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 2px solid var(--umbra-text-muted); background: transparent; cursor: pointer; flex: none;
 }
@@ -279,3 +309,213 @@ button { font: inherit; color: inherit; }
 .umbra-toolbar-slot.is-dragging { opacity: 0.35; }
 .umbra-toolbar-placeholder { height: 3px; margin: 1px 0; border-radius: 2px; background: var(--umbra-accent); }
 
+
+/* ---------------------------------------------------------------- widget browser (add widget) */
+.umbra-widget-browser { width: min(560px, calc(100% - 32px)); height: min(620px, calc(100% - 32px)); }
+.umbra-widget-browser-search { flex: none; padding: 10px 12px; border-bottom: 1px solid var(--umbra-border); }
+.umbra-widget-browser-search .umbra-input { width: 100%; box-sizing: border-box; }
+.umbra-widget-browser-list { flex: 1; min-height: 0; overflow-y: auto; padding: 6px; display: flex; flex-direction: column; gap: 2px; }
+.umbra-widget-browser-item {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; width: 100%; padding: 8px 10px; text-align: left;
+  font: inherit; color: var(--umbra-text); background: transparent; border: 1px solid transparent; border-radius: 6px; cursor: pointer;
+}
+.umbra-widget-browser-item:hover { background: var(--umbra-hover); }
+.umbra-widget-browser-item.is-selected { background: var(--umbra-accent-soft); border-color: var(--umbra-accent); }
+.umbra-widget-browser-name { font-weight: 500; }
+.umbra-widget-browser-description { font-size: 12px; color: var(--umbra-text-muted); line-height: 1.45; }
+.umbra-widget-browser-deprecated { font-size: 12px; color: var(--umbra-warning); }
+.umbra-dialog-footer {
+  flex: none; display: flex; justify-content: flex-end; gap: 8px; padding: 8px 12px;
+  border-top: 1px solid var(--umbra-border); background: var(--umbra-bg-sunken);
+}
+
+/* ---------------------------------------------------------------- form in a dialog (toolbar profiles) */
+.umbra-form-dialog { width: calc(100% - 48px); height: calc(100% - 48px); max-width: 960px; }
+.umbra-form-dialog-body { flex: 1; min-height: 0; display: flex; }
+.umbra-form-dialog-body > * { flex: 1; min-width: 0; }
+
+/* Script help (the classic ScriptHelpWindow) and text fields that accept scripts */
+.umbra-script-field { display: flex; align-items: center; gap: 6px; }
+.umbra-script-field-help { flex: none; width: 28px; height: 28px; border: 1px solid var(--umbra-input-border); border-radius: 6px; background: var(--umbra-input-bg); color: var(--umbra-accent); cursor: pointer; }
+.umbra-script-field-help:hover { border-color: var(--umbra-accent); background: var(--umbra-input-bg-hover); }
+.umbra-script-help { width: min(720px, calc(100% - 32px)); height: min(640px, calc(100% - 32px)); }
+.umbra-script-help-bar { flex: none; display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--umbra-border); }
+.umbra-script-help-bar .umbra-input { flex: 1; min-width: 0; }
+.umbra-script-help-tabs { display: flex; gap: 4px; }
+.umbra-script-help-tab { padding: 5px 12px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--umbra-text-muted); cursor: pointer; }
+.umbra-script-help-tab:hover { background: var(--umbra-hover); color: var(--umbra-text); }
+.umbra-script-help-tab.is-selected { background: var(--umbra-accent-soft); border-color: var(--umbra-accent); color: var(--umbra-text-bright); }
+.umbra-script-help-list { flex: 1; min-height: 0; overflow-y: auto; padding: 6px 10px; display: flex; flex-direction: column; }
+.umbra-script-help-item { position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 8px 6px; border-radius: 6px; }
+.umbra-script-help-item:hover { background: var(--umbra-hover); }
+.umbra-script-help-item + .umbra-script-help-item::before { content: ''; position: absolute; top: 0; left: 8px; right: 8px; height: 1px; background: var(--umbra-divider); }
+.umbra-script-help-item:hover::before, .umbra-script-help-item:hover + .umbra-script-help-item::before { opacity: 0; }
+.umbra-script-help-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.umbra-script-help-head { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.umbra-script-help-name { font-family: Consolas, 'Cascadia Mono', monospace; color: var(--umbra-text-bright); white-space: nowrap; }
+.umbra-script-help-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--umbra-accent); }
+.umbra-script-help-description { font-size: 12px; color: var(--umbra-text-muted); line-height: 1.45; }
+.umbra-script-help-actions { flex: none; display: flex; gap: 4px; }
+.umbra-script-help-example { padding: 10px 6px; }
+.umbra-script-help-example + .umbra-script-help-example { border-top: 1px solid var(--umbra-divider); }
+.umbra-script-help-example-title { font-weight: 600; margin-bottom: 6px; color: var(--umbra-text-bright); }
+.umbra-script-help-example-text { white-space: pre-wrap; line-height: 1.6; color: var(--umbra-text); }
+
+
+/* ---- Toolbar popup window (views/PopupView.tsx; classic: umbra.widgets._popup.xml + _popup_menu.xml) ---- */
+.umbra-popup-root { position: fixed; inset: 0; }
+.umbra-popup-box {
+  position: absolute;
+  width: max-content;
+  padding: 2px;
+  border: 1px solid var(--umbra-c-widget-popup-border, #3a3a3a);
+  background: linear-gradient(to bottom, var(--umbra-c-widget-popup-background-gradient2, #222), var(--umbra-c-widget-popup-background-gradient1, #1a1a1a)),
+    var(--umbra-c-widget-popup-background, #1a1a1a);
+  animation: umbra-popup-in 140ms ease-out;
+}
+.umbra-popup-box.is-top {
+  border-top-width: 0;
+  background: linear-gradient(to bottom, var(--umbra-c-widget-popup-background-gradient1, #1a1a1a), var(--umbra-c-widget-popup-background-gradient2, #222)),
+    var(--umbra-c-widget-popup-background, #1a1a1a);
+}
+.umbra-popup-box.is-bottom { border-bottom-width: 0; animation-name: umbra-popup-in-up; }
+.umbra-popup-box.is-rounded.is-floating { border-radius: 7px; }
+.umbra-popup-box.is-rounded.is-top { border-radius: 0 0 7px 7px; }
+.umbra-popup-box.is-rounded.is-bottom { border-radius: 7px 7px 0 0; }
+.umbra-popup-box.has-shadow { box-shadow: 0 0 28px 4px rgba(0, 0, 0, 0.55); }
+@keyframes umbra-popup-in { from { opacity: 0; transform: translateY(-8px); } }
+@keyframes umbra-popup-in-up { from { opacity: 0; transform: translateY(8px); } }
+
+.umbra-menu {
+  --menu-outline: var(--umbra-c-widget-popup-menu-text-outline, rgba(0, 0, 0, 0.6));
+  display: flex; flex-direction: column; gap: var(--menu-gap);
+  font-size: var(--menu-font-size);
+}
+.umbra-menu-group { display: flex; flex-direction: column; }
+.umbra-menu-group-content { display: flex; flex-direction: column; gap: var(--menu-gap); }
+.umbra-menu-separator { height: 1px; background: var(--umbra-c-widget-border, #3a3a3a); }
+.umbra-menu-header { display: flex; align-items: center; gap: 4px; }
+.umbra-menu-header-line { flex: 1; height: 1px; background: var(--umbra-c-widget-popup-menu-text-disabled, #555); }
+.umbra-menu-header-text {
+  font-size: 12px;
+  color: var(--umbra-c-widget-popup-menu-text-muted, #999);
+  text-shadow: 0 0 2px var(--menu-outline);
+}
+.umbra-menu-button {
+  display: flex; align-items: center; gap: 4px;
+  padding: 4px 8px; border-radius: 2px;
+  transition: background-color 150ms ease-in;
+  color: var(--umbra-c-widget-popup-menu-text, #ddd);
+  --text-outline: var(--menu-outline);
+}
+.umbra-menu-button:hover {
+  background-color: var(--umbra-c-widget-popup-menu-background-hover, rgba(255, 255, 255, 0.08));
+  transition-duration: 0ms;
+}
+.umbra-menu-button:hover, .umbra-menu-button.is-selected {
+  color: var(--umbra-c-widget-popup-menu-text-hover, #fff);
+  --text-outline: var(--umbra-c-widget-popup-menu-text-outline-hover, rgba(0, 0, 0, 0.6));
+}
+.umbra-menu-button.is-disabled {
+  color: var(--umbra-c-widget-popup-menu-text-disabled, #666);
+  --text-outline: var(--umbra-c-widget-popup-menu-text-outline-disabled, rgba(0, 0, 0, 0.4));
+  background: none;
+}
+.umbra-menu-icon { flex: none; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 13px; }
+.umbra-menu-icon .umbra-icon-none { display: none; }
+.umbra-menu.is-desaturated .umbra-menu-icon img { filter: grayscale(1); }
+.umbra-menu-text { flex: 1; white-space: nowrap; text-shadow: 0 0 2px var(--text-outline); }
+.umbra-menu-alt {
+  white-space: nowrap; padding-left: 24px;
+  font-size: calc(var(--menu-font-size) - 2px);
+  color: var(--umbra-c-widget-popup-menu-text-muted, #999);
+  text-shadow: 0 0 2px var(--text-outline);
+}
+.umbra-menu-button:hover .umbra-menu-alt, .umbra-menu-button.is-selected .umbra-menu-alt { color: inherit; }
+.umbra-menu-button.is-disabled .umbra-menu-alt { color: inherit; }
+
+/* ---- Popup context menu (right click) ---- */
+.umbra-popup-context {
+  position: absolute; z-index: 10; min-width: 160px; padding: 3px;
+  border: 1px solid var(--umbra-c-widget-popup-border, #3a3a3a); border-radius: 5px;
+  background: var(--umbra-c-widget-popup-background, #1a1a1a);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+}
+
+/* ---- Gearset switcher (views/GearsetView.tsx; classic: popup_gearset_switcher.xml) ---- */
+.umbra-popup-box.is-gearsets { padding: 0; }
+.role-tank { --role: var(--umbra-c-role-tank, #3a5bd1); }
+.role-healer { --role: var(--umbra-c-role-healer, #3a9a3a); }
+.role-melee { --role: var(--umbra-c-role-melee-dps, #a33); }
+.role-ranged { --role: var(--umbra-c-role-physical-ranged-dps, #a33); }
+.role-caster { --role: var(--umbra-c-role-magical-ranged-dps, #a33); }
+.role-crafter { --role: var(--umbra-c-role-crafter, #b38a2a); }
+.role-gatherer { --role: var(--umbra-c-role-gatherer, #2a8ab3); }
+.role-none { --role: transparent; }
+
+.umbra-gs {
+  --gs-outline: var(--umbra-c-widget-popup-menu-text-outline, rgba(0, 0, 0, 0.6));
+  position: relative; display: flex; flex-direction: column;
+  color: var(--umbra-c-widget-popup-menu-text, #ddd);
+}
+.umbra-gs-bg { position: absolute; inset: 3px; display: flex; flex-direction: column; pointer-events: none; border-radius: inherit; overflow: hidden; }
+.umbra-gs-bg > .top { height: 100px; flex: none; background: linear-gradient(to bottom, transparent, var(--role)); opacity: 0.75; }
+.umbra-gs-bg > .bottom { flex: 1; background: linear-gradient(to bottom, var(--role), transparent); opacity: 0.45; }
+
+.umbra-gs-header { position: relative; display: flex; gap: 15px; padding: 15px 15px 0 15px; }
+.umbra-gs-header-icon {
+  flex: none; width: 74px; height: 74px; box-sizing: border-box; padding: 4px;
+  background: rgba(255, 255, 255, 0.27); border: 1px solid var(--umbra-c-widget-border, #3a3a3a); border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+}
+.umbra-gs-header-content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.umbra-gs-header-name { font-size: 18px; white-space: nowrap; text-shadow: 0 0 2px var(--gs-outline), 0 0 2px var(--gs-outline); }
+.umbra-gs-header-info { font-size: 11px; white-space: nowrap; margin-top: -2px; text-shadow: 0 0 2px var(--gs-outline); }
+.umbra-gs-header-buttons { display: flex; gap: 4px; padding-top: 10px; }
+.umbra-gs-header-button { position: relative; width: 32px; height: 32px; filter: grayscale(1); }
+.umbra-gs-header-button:hover { filter: none; }
+.umbra-gs-header-button.is-disabled { filter: grayscale(1); opacity: 0.5; }
+.umbra-gs-header-button:hover::after {
+  content: attr(data-tip); position: absolute; left: 0; top: 36px; z-index: 5; white-space: nowrap;
+  padding: 3px 7px; font-size: 12px; border-radius: 4px;
+  background: var(--umbra-c-widget-popup-background, #1a1a1a); border: 1px solid var(--umbra-c-widget-popup-border, #3a3a3a);
+  color: var(--umbra-c-widget-popup-menu-text, #ddd); pointer-events: none;
+}
+.umbra-gs-header-ilvl { flex: none; height: 64px; font-size: 38px; line-height: 1; text-align: right; text-shadow: 0 0 2px var(--gs-outline); }
+
+.umbra-gs-body { position: relative; display: flex; gap: 16px; padding: 16px; align-items: flex-start; }
+.umbra-gs-column { display: flex; flex-direction: column; }
+.umbra-gs-group { display: flex; flex-direction: column; padding-bottom: 8px; }
+.umbra-gs-group-title {
+  height: calc(var(--gs-h) + 4px); display: flex; align-items: center; justify-content: center;
+  font-size: 16px; text-shadow: 0 0 2px var(--gs-outline), 0 0 2px var(--gs-outline);
+}
+.umbra-gs-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; }
+.umbra-gs-list.is-scrolling { padding-right: 24px; }
+
+.umbra-gs-button {
+  position: relative; flex: none; box-sizing: border-box;
+  width: var(--gs-w); height: var(--gs-h); margin-right: 2px; padding: 4px;
+  display: flex; align-items: center; gap: 4px;
+  background-color: rgba(255, 255, 255, 0.27); border: 1px solid var(--role); border-radius: 6px;
+  transition: border-color 500ms ease-out, background-color 500ms ease-out;
+}
+.umbra-gs-button.is-active { background-color: var(--role); }
+.umbra-gs-button:hover { border-color: var(--umbra-c-input-border-hover, #aaa); transition-duration: 50ms; }
+.umbra-gs-button-bg { position: absolute; inset: 2px 6px 2px 2px; border-radius: 4px; pointer-events: none; }
+.with-gradient.gradient-tb .umbra-gs-button-bg { background: linear-gradient(to bottom, var(--role), transparent); }
+.with-gradient.gradient-bt .umbra-gs-button-bg { background: linear-gradient(to top, var(--role), transparent); }
+.with-gradient.gradient-lr .umbra-gs-button-bg { background: linear-gradient(to right, var(--role), transparent); }
+.with-gradient.gradient-rl .umbra-gs-button-bg { background: linear-gradient(to left, var(--role), transparent); }
+.umbra-gs-button-icon { position: relative; flex: none; display: flex; }
+.umbra-gs-button-content { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.umbra-gs-button-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 2px var(--gs-outline); }
+.umbra-gs-button.is-meister .umbra-gs-button-name { color: var(--umbra-c-misc-crafter-meister-color, #e6c25a); }
+.umbra-gs-button-level { font-size: 10px; margin-top: -2px; white-space: nowrap; color: var(--umbra-c-widget-popup-menu-text-muted, #999); text-shadow: 0 0 2px var(--gs-outline); }
+.umbra-gs-button.is-capped .umbra-gs-button-level { color: var(--umbra-c-misc-max-level-indicator, #e0b84a); }
+.umbra-gs-button-ilvl { position: relative; flex: none; margin-right: 4px; font-size: 18px; text-shadow: 0 0 2px var(--gs-outline); }
+.umbra-gs-button-xp {
+  position: absolute; left: calc(var(--gs-h) - 3px); right: 8px; bottom: 4px; height: 4px; box-sizing: border-box;
+  padding: 1px; border-radius: 2px; background: rgba(0, 0, 0, 0.44); pointer-events: none;
+}
+.umbra-gs-button-xp > span { display: block; height: 100%; background: var(--umbra-c-misc-experience-bar, #c8a040); opacity: 0.75; }
