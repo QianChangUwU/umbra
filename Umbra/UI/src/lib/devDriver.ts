@@ -229,7 +229,7 @@ function probe(selector: string) {
         .map(el => {
           const r = el.getBoundingClientRect();
           const c = getComputedStyle(el);
-          return `[${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} display=${c.display} vis=${c.visibility} op=${c.opacity} color=${c.color} bg=${c.backgroundColor} children=${el.childElementCount}]`;
+          return `[${Math.round(r.left)},${Math.round(r.top)} ${Math.round(r.width)}x${Math.round(r.height)} display=${c.display} vis=${c.visibility} op=${c.opacity} pe=${c.pointerEvents} color=${c.color} bg=${c.backgroundColor} children=${el.childElementCount}]`;
         })
         .join(' '),
   );

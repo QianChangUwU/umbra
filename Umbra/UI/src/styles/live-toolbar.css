@@ -18,8 +18,10 @@
 .una-f1 { font-family: var(--una-font-1, monospace); --fso: var(--una-fso-1, 0px); }
 .una-f2 { --fso: 0px; }
 .una-f3 { font-family: var(--una-font-3, var(--una-font-0)); --fso: var(--una-fso-3, 0px); }
+/* The bars take the pointer; the rest of the full-screen page passes it to the game. The tooltip stays
+ * passthrough: it is placed next to the cursor and must not steal the hover from the widget under it. */
 .umbra-live-root .toolbar,
-.umbra-live-root .aux-bar,
+.umbra-live-root .aux-bar { pointer-events: auto; }
 .umbra-live-root .is-hidden { pointer-events: none; }
 
 /* ---- toolbar.xml (#Toolbar is the main bar; .toolbar is also a decorated aux bar) */
