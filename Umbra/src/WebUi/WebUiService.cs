@@ -43,6 +43,33 @@ internal sealed class WebUiService : IDisposable
 
     private WebUiPopupHost? _popupHost;
 
+    /// <summary>Opt-in (P4): the main toolbar is drawn by the WebUI toolbar window instead of Una.</summary>
+    [ConfigVariable("WebUi.Toolbar", "General", "Experimental")]
+    public static bool ToolbarEnabled { get; set; } = false;
+
+    private Bars.WebUiToolbarHost? _toolbarHost;
+
+    /// <summary>
+    /// The live toolbar window while the WebUI toolbar is on; created on first use, disposed when turned off.
+    /// Must be read on the framework thread.
+    /// </summary>
+    internal Bars.WebUiToolbarHost? ToolbarHost
+    {
+        get
+        {
+            if (!ToolbarEnabled || Host is null) {
+                if (_toolbarHost is not null) {
+                    _toolbarHost.Dispose();
+                    _toolbarHost = null;
+                }
+
+                return null;
+            }
+
+            return _toolbarHost ??= new Bars.WebUiToolbarHost(Host);
+        }
+    }
+
     /// <summary>
     /// The popup window, created on first use; null when WebUI popups are off or WebView is unavailable.
     /// Must be read on the framework thread.
@@ -78,6 +105,8 @@ internal sealed class WebUiService : IDisposable
         _widgetEditor?.Dispose();
         _popupHost?.Dispose();
         _popupHost = null;
+        _toolbarHost?.Dispose();
+        _toolbarHost = null;
         _host?.Dispose();
         _settings     = null;
         _widgetEditor = null;
@@ -215,7 +244,7 @@ internal sealed class WebUiService : IDisposable
         string[] dev = args.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
         // Development driver: click/type inside the page without the mouse (see UI/src/lib/devDriver.ts).
         // /umbra-webui do click <text> | do type <text> | do enter <text> | do dump; "wdo" targets the widget editor.
-        if (dev.Length > 0 && dev[0] is "do" or "wdo" or "pdo") {
+        if (dev.Length > 0 && dev[0] is "do" or "wdo" or "pdo" or "tdo") {
             string verb = dev.Length > 1 ? dev[1] : "dump";
             string text = dev.Length > 2 ? string.Join(' ', dev[2..]) : "";
             var payload = new Dictionary<string, object> {
@@ -232,9 +261,54 @@ internal sealed class WebUiService : IDisposable
             bool sent = dev[0] switch {
                 "do"  => _settings?.EmitDev("dev.do", payload) ?? false,
                 "pdo" => _popupHost?.EmitDev("dev.do", payload) ?? false,
+                "tdo" => _toolbarHost?.EmitDev("dev.do", payload) ?? false,
                 _     => _widgetEditor is not null && Emit(_widgetEditor, payload),
             };
             if (!sent) _chat.PrintError("[Umbra] That WebUI window is not open.");
+            return;
+        }
+
+        // Development: /umbra-webui cvar <name> <value> sets an Umbra setting (true/false, a number, or text), for
+        // switching settings during in-game tests and back.
+        if (dev.Length > 2 && dev[0] == "cvar") {
+            string raw   = string.Join(' ', dev[2..]);
+            object value = raw switch {
+                "true"  => true,
+                "false" => false,
+                _ when int.TryParse(raw, out int n) => n,
+                _ => raw,
+            };
+            ConfigManager.Set(dev[1], value);
+            _chat.Print($"[Umbra] {dev[1]} = {value}");
+            return;
+        }
+
+        // Development: /umbra-webui toolbar on | off | probe [seconds] switches the WebUI toolbar or times it.
+        if (dev.Length > 0 && dev[0] == "toolbar") {
+            string sub = dev.Length > 1 ? dev[1] : "";
+            if (sub is "on" or "off") {
+                ConfigManager.Set("WebUi.Toolbar", sub == "on");
+                _chat.Print($"[Umbra] WebUI toolbar {sub}.");
+            } else if (sub == "autohide" && dev.Length > 2 && dev[2] is "on" or "off") {
+                ConfigManager.Set("Toolbar.IsAutoHideEnabled", dev[2] == "on");
+                _chat.Print($"[Umbra] Toolbar auto-hide {dev[2]}.");
+            } else if (sub == "cursor" && dev.Length > 3 && float.TryParse(dev[2], out float cx) && float.TryParse(dev[3], out float cy)) {
+                int holdMs = dev.Length > 4 && int.TryParse(dev[4], out int t) ? t : 3000;
+                _toolbarHost?.DevCursor(new(cx, cy), holdMs);
+                _chat.Print($"[Umbra] Toolbar auto-hide cursor at ({cx:0},{cy:0}) for {holdMs} ms.");
+            } else if (sub == "state") {
+                _chat.Print(_toolbarHost?.DebugState() ?? "[Umbra] The WebUI toolbar is not on.");
+            } else if (sub == "dump") {
+                string file = System.IO.Path.Combine(Framework.DalamudPlugin.ConfigDirectory.FullName, "toolbar-live.json");
+                if (_toolbarHost?.DumpSnapshot(file) == true) _chat.Print($"[Umbra] Toolbar snapshot: {file}");
+                else _chat.PrintError("[Umbra] The WebUI toolbar is not on.");
+            } else if (sub == "probe") {
+                double seconds = dev.Length > 2 && double.TryParse(dev[2], out double s) ? s : 10;
+                string mode    = ToolbarEnabled && Host is not null ? "WebUI" : "classic";
+                Bars.ToolbarProbe.Run(seconds, r => _chat.Print($"[Umbra] Toolbar ({mode}, {seconds:0} s): {r}"));
+            } else {
+                _chat.PrintError("[Umbra] /umbra-webui toolbar on | off | autohide on|off | state | dump | probe [seconds]");
+            }
             return;
         }
 

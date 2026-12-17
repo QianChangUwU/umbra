@@ -37,6 +37,8 @@ internal sealed class WebUiHost : IWebUiHost
 
     public IUmbraWebWindow CreateWindow(WebUiWindowSpec spec)
     {
+        bool bare = spec.Popup || spec.Overlay;
+
         var options = new WebWindowOptions(
             $"{spec.Title}###umbra_webui_{spec.Key}",
             spec.Size,
@@ -48,15 +50,15 @@ internal sealed class WebUiHost : IWebUiHost
             ShowBorder            = false,
             TransparentBackground = true,
             AllowBackgroundBlur   = false,
-            RememberLayout        = !spec.Popup,
-            AllowResize           = !spec.Popup,
-            ShowResizeGrip        = spec.Popup ? false : null,
-            DisableFadeInFadeOut  = spec.Popup,
+            RememberLayout        = !bare,
+            AllowResize           = !bare,
+            ShowResizeGrip        = bare ? false : null,
+            DisableFadeInFadeOut  = bare,
         };
 
         IWebWindow web = _web.CreateWindow(options);
-        if (spec.Popup) {
-            web.IsTopMost         = true;
+        if (bare) {
+            web.IsTopMost         = spec.Popup;
             web.AllowPinning      = false;
             web.AllowClickthrough = false;
         }
@@ -65,6 +67,7 @@ internal sealed class WebUiHost : IWebUiHost
         web.RegisterResourceHandler("bitmap", _fonts.HandleBitmapAsync);
         web.RegisterResourceHandler("fa", _fonts.HandleFontAwesomeAsync);
         web.RegisterResourceHandler("uld", _uld.HandleAsync);
+        web.RegisterResourceHandler("ufont", Bars.WebUiToolbarHost.HandleFontAsync);
         web.RegisterResourceHandler("data", Pickers.PickerData.HandleAsync);
 
         string baseUrl = _devUrl ?? $"https://{VirtualHost}/index.html";

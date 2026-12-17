@@ -298,9 +298,18 @@ public abstract class WidgetPopup : IDisposable
 
     private static bool IsMultiMonitor => ImGui.GetIO().ConfigFlags.HasFlag(ImGuiConfigFlags.ViewportsEnable);
 
+    /// <summary>
+    /// The activator's and its bar's screen rectangles: from the page when the WebUI toolbar shows the widget
+    /// (its Una nodes are not laid out then), else from the nodes.
+    /// </summary>
+    private static (Rect Widget, Rect Bar) GetAnchorRects(ToolbarWidget activator) =>
+        Umbra.WebUi.Bars.WebUiToolbarHost.TryGetAnchor(activator, out Rect widget, out Rect bar)
+            ? (widget, bar)
+            : (activator.Node.Bounds.MarginRect, activator.Node.ParentNode!.ParentNode!.Bounds.MarginRect);
+
     private static Vector2 GetPopupPositionAligned(ToolbarWidget activator, Vector2 size)
     {
-        Rect toolbarBoundingBox = activator.Node.ParentNode!.ParentNode!.Bounds.MarginRect;
+        (Rect activatorRect, Rect toolbarBoundingBox) = GetAnchorRects(activator);
 
         bool  isDownward = IsPopupOpenDownward(activator);
         float popupX     = GetXOffsetsOf(activator, size);
@@ -320,8 +329,8 @@ public abstract class WidgetPopup : IDisposable
 
         if (activator.Node.ParentNode!.ParentNode!.ClassList.Contains("vertical")) {
             popupY = isDownward
-                ? activator.Node.Bounds.MarginRect.Y2
-                : activator.Node.Bounds.MarginRect.Y1 - size.Y;
+                ? activatorRect.Y2
+                : activatorRect.Y1 - size.Y;
         }
 
         return new(popupX, popupY);
@@ -330,7 +339,7 @@ public abstract class WidgetPopup : IDisposable
     private static float GetXOffsetsOf(ToolbarWidget activator, Vector2 size)
     {
         string toolbarColumnId      = activator.Node.ParentNode!.Id!;
-        Rect   activatorBoundingBox = activator.Node.Bounds.MarginRect;
+        Rect   activatorBoundingBox = GetAnchorRects(activator).Widget;
 
         if (toolbarColumnId.StartsWith("aux")) {
             if (activator.Node.ParentNode.ParentNode!.ClassList.Contains("left-aligned")) {
@@ -361,9 +370,8 @@ public abstract class WidgetPopup : IDisposable
 
     private static Vector2 GetPopupPositionCentered(ToolbarWidget activator, Vector2 size)
     {
-        float actX    = activator.Node.Bounds.MarginRect.X1 + (activator.Node.OuterWidth / 2);
-        Rect  aBounds = activator.Node.Bounds.MarginRect;
-        Rect  tBounds = activator.Node.ParentNode!.ParentNode!.Bounds.MarginRect;
+        (Rect aBounds, Rect tBounds) = GetAnchorRects(activator);
+        float actX    = aBounds.X1 + (aBounds.Width / 2);
 
         bool  isVertical  = activator.Node.ParentNode!.ParentNode!.ClassList.Contains("vertical");
         bool  isDownward  = IsPopupOpenDownward(activator);
@@ -392,7 +400,7 @@ public abstract class WidgetPopup : IDisposable
     {
         if (activator.Node.ParentNode?.Id?.StartsWith("aux") ?? false) {
             var h = ImGui.GetMainViewport().WorkPos.Y + (ImGui.GetMainViewport().WorkSize.Y / 2);
-            var y = activator.Node.Bounds.MarginRect.Y1 + activator.Node.OuterHeight;
+            var y = GetAnchorRects(activator).Widget.Y2;
 
             return y < h;
         }

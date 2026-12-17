@@ -7,6 +7,7 @@ export const Channels = {
   widgetEditor: 'widget.editor',
   toolbar: 'toolbar.widgets',
   popup: 'popup.content',
+  liveToolbar: 'toolbar.live',
 } as const;
 
 export const formChannel = (formId: string) => `form.${formId}`;
@@ -20,6 +21,8 @@ export const Commands = {
   popupClick: 'popup.click',
   popupContext: 'popup.context',
   popupValue: 'popup.value',
+  toolbarInput: 'toolbar.live.input',
+  toolbarRects: 'toolbar.live.rects',
   formSet: 'form.set',
   formReset: 'form.reset',
   formRefresh: 'form.refresh',
@@ -239,6 +242,7 @@ export const Resources = {
     return resourceUrl(`uld/${path.replace(/\//g, '~')}/${parts}/${part}`);
   },
   faFont: () => resourceUrl('fa/font.otf'),
+  umbraFont: (id: number, version: number) => resourceUrl(`ufont/${id}?v=${version}`),
   data: (name: string) => resourceUrl(`data/${name}.json`),
 };
 
@@ -310,3 +314,103 @@ export const columnAction = (location: string, action: 'add' | 'paste' | 'clear'
   invoke<boolean>(Commands.toolbarColumn, { location, action, widget });
 export const barAction = (action: 'create' | 'delete' | 'profiles', bar?: string) =>
   invoke<unknown>(Commands.toolbarBar, { action, bar });
+
+// ---------------------------------------------------------------- live toolbar (P4), see Umbra/src/WebUi/Bars
+
+export interface LiveToolbar {
+  scale: number;
+  main?: LiveBar | null;
+  css?: string | null;
+  fonts?: LiveFont[] | null;
+  aux?: LiveAuxBar[] | null;
+}
+
+/** An aux bar; x/y are screen pixels from the aligned edge (or the center). */
+export interface LiveAuxBar {
+  id: string;
+  classes: string;
+  height: number;
+  spacing: number;
+  width: number;
+  xAlign: 'Left' | 'Center' | 'Right';
+  yAlign: 'Top' | 'Center' | 'Bottom';
+  x: number;
+  y: number;
+  hidden: boolean;
+  widgets: LiveWidget[];
+}
+
+/** One of Umbra's font slots (Una font id 0 default, 1 monospace, 3 emphasis). */
+export interface LiveFont {
+  id: number;
+  family: string;
+  file: boolean;
+  sizeOffset: number;
+  version: number;
+}
+
+export interface LiveBar {
+  classes: string;
+  height: number;
+  spacing: number;
+  marginLeft: number;
+  marginRight: number;
+  yOffset: number;
+  opacity: number;
+  hidden: boolean;
+  left: LiveWidget[];
+  center: LiveWidget[];
+  right: LiveWidget[];
+}
+
+export interface LiveWidget {
+  id: string;
+  type: string;
+  root: LiveNode;
+}
+
+/** One Una node; see LiveToolbarModel.cs for the short names. */
+export interface LiveNode {
+  c?: string;
+  t?: LiveRun[];
+  fs?: number;
+  f?: number;
+  tx?: [number, number];
+  w?: number;
+  h?: number;
+  mw?: number;
+  col?: string;
+  out?: string;
+  bg?: string;
+  op?: number;
+  gap?: number;
+  pad?: [number, number, number, number];
+  ic?: number;
+  bmp?: number;
+  uld?: string;
+  ico?: string;
+  iy?: number;
+  pv?: number;
+  rtl?: boolean;
+  tip?: string;
+  i?: boolean;
+  d?: boolean;
+  n?: LiveNode[];
+  ix: number;
+}
+
+export interface LiveRun {
+  s?: string;
+  /** null = text, 'g' = game glyph, 'fa' = Font Awesome, 'b' = GFD icon. */
+  k?: 'g' | 'fa' | 'b';
+  b?: number;
+  col?: string;
+  out?: string;
+}
+
+export type LiveInput = 'OnClick' | 'OnRightClick' | 'OnMiddleClick' | 'OnMouseDown' | 'OnMouseUp' | 'OnMouseEnter' | 'OnMouseLeave' | 'OnDelayedMouseEnter';
+
+export const sendToolbarInput = (id: string, path: number[], kind: LiveInput) => invoke<boolean>(Commands.toolbarInput, { id, path, kind });
+/** Bars ("main" = main bar, else the aux bar id) and widgets, in page pixels; bars where they rest when shown. */
+export const reportToolbarRects = (bars: Record<string, number[]>, widgets: Record<string, number[]>) =>
+  invoke<boolean>(Commands.toolbarRects, { bars, widgets });

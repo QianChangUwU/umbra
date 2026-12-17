@@ -41,7 +41,8 @@ internal interface IUmbraWebWindow : IDisposable
 }
 
 /// <param name="Popup">A toolbar popup: not resizable, no remembered layout, no fade, always on top.</param>
-internal sealed record WebUiWindowSpec(string Key, string Title, string Route, Vector2 Size, Vector2 MinSize, Vector2 MaxSize, bool Popup = false);
+/// <param name="Overlay">The live toolbar: like a popup, but not kept on top.</param>
+internal sealed record WebUiWindowSpec(string Key, string Title, string Route, Vector2 Size, Vector2 MinSize, Vector2 MaxSize, bool Popup = false, bool Overlay = false);
 
 internal interface IWebUiHost : IDisposable
 {

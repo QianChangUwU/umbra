@@ -52,6 +52,15 @@ internal static class WebUiContracts
     /// <summary>State: <c>ToolbarState</c>, the "Toolbar widgets" settings page.</summary>
     public const string ChannelToolbar = "toolbar.widgets";
 
+    /// <summary>The live toolbar (P4, views/ToolbarView.tsx): <see cref="Bars.LiveToolbar"/>.</summary>
+    public const string ChannelLiveToolbar = "toolbar.live";
+
+    /// <summary>Live toolbar input: { id, path, kind } raises a Una node event on the widget's node.</summary>
+    public const string CommandToolbarInput = "toolbar.live.input";
+
+    /// <summary>Live toolbar layout: { bar, widgets } rectangles in page pixels, for popup anchoring.</summary>
+    public const string CommandToolbarRects = "toolbar.live.rects";
+
     /// <summary>Payload <c>{ widget, location, index }</c>.</summary>
     public const string CommandToolbarMove = "toolbar.move";
 

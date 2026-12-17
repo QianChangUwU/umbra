@@ -91,6 +91,23 @@ internal sealed class UmbraFonts
         return FontFamilies.Keys.ToList();
     }
 
+    /// <summary>
+    /// The font currently chosen for <paramref name="id"/>: a font file path or a system family name, and the size
+    /// offset. Used by the WebUI pages to render with the same fonts as Una.
+    /// </summary>
+    internal (bool IsFile, string Name, float SizeOffset)? Describe(FontId id)
+    {
+        (string name, float offset) = id switch {
+            FontId.Default      => (DefaultFont, DefaultFontOffset),
+            FontId.Monospace    => (MonospaceFont, MonospaceFontOffset),
+            FontId.Emphasis     => (EmphasisFont, EmphasisFontOffset),
+            FontId.WorldMarkers => (WorldMarkersFont, WorldMarkersFontOffset),
+            _                   => (string.Empty, 0f),
+        };
+
+        return FontFamilies.TryGetValue(name, out FontConfig font) ? (font.IsFile, font.Name, offset) : null;
+    }
+
     private readonly struct FontConfig(bool isFile, string name)
     {
         public bool   IsFile { get; } = isFile;

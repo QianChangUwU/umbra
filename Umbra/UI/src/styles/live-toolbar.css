@@ -1,0 +1,234 @@
+/*
+ * The live toolbar (views/ToolbarView.tsx). Ports of the Una stylesheets in Umbra/udt/umbra: toolbar.xml,
+ * widgets/_standard.xml, widgets/dtr_bar.xml, widgets/clock.xml. Class names are Una's, so user CSS can target
+ * the same structure: .toolbar > .section > [data-widget="Clock"] > .wrapper > .body ...
+ */
+
+.umbra-live-root {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  font-size: 13px;
+  font-family: var(--una-font-0, "Microsoft YaHei UI", sans-serif);
+}
+/* Una font ids: 0 default, 1 monospace, 2 Font Awesome, 3 emphasis (the user's choices, see FontFaces).
+ * --fso is the slot's size offset; Una adds it to every font size, so text renders at 1em + offset. */
+.umbra-live-root { --fso: var(--una-fso-0, 0px); }
+.una-f0 { font-family: var(--una-font-0); --fso: var(--una-fso-0, 0px); }
+.una-f1 { font-family: var(--una-font-1, monospace); --fso: var(--una-fso-1, 0px); }
+.una-f2 { --fso: 0px; }
+.una-f3 { font-family: var(--una-font-3, var(--una-font-0)); --fso: var(--una-fso-3, 0px); }
+.umbra-live-root .toolbar,
+.umbra-live-root .aux-bar,
+.umbra-live-root .una-tooltip { pointer-events: auto; }
+.umbra-live-root .is-hidden { pointer-events: none; }
+
+/* ---- toolbar.xml (#Toolbar is the main bar; .toolbar is also a decorated aux bar) */
+
+.toolbar {
+  position: absolute;
+  height: var(--bar-height);
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+}
+
+/* Auto-hide slides a bar out with `translate` and fades it (classic: Toolbar.Autohide.cs). The page reports
+ * bar rectangles minus this translate, so keep `transform` for placement and `translate` for hiding only. */
+#Toolbar,
+.aux-bar { transition: translate 0.25s ease, opacity 0.25s ease; }
+
+#Toolbar {
+  gap: calc(var(--bar-spacing) * 2);
+  opacity: var(--bar-opacity, 1);
+}
+#Toolbar.top { padding-bottom: 1px; }
+#Toolbar.bottom { padding-top: 1px; }
+#Toolbar:not(.stretched) { left: 50%; transform: translateX(-50%); }
+#Toolbar.stretched { left: 0; right: 0; }
+/* Pixel offsets, not percentages: a percentage translate stays calc(-100% ...) in computed style and the page
+ * could not subtract it when reporting where the bar rests (O-34). Classic slides by the bar height + 2. */
+#Toolbar.top.is-hidden { translate: 0 calc(-1 * (var(--bar-height) + 2px)); opacity: 0; }
+#Toolbar.bottom.is-hidden { translate: 0 calc(var(--bar-height) + 2px); opacity: 0; }
+
+.toolbar > .bg {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border: 0 solid var(--umbra-c-toolbar-border, #333);
+}
+.toolbar.shadow > .bg { box-shadow: 0 0 26px rgba(0, 0, 0, 0.6); }
+.toolbar.top > .bg {
+  background: linear-gradient(to bottom, var(--umbra-c-toolbar-background2, #222), var(--umbra-c-toolbar-background1, #1a1a1a));
+  border-width: 0 1px 1px 1px;
+}
+.toolbar.bottom > .bg {
+  background: linear-gradient(to bottom, var(--umbra-c-toolbar-background1, #1a1a1a), var(--umbra-c-toolbar-background2, #222));
+  border-width: 1px 1px 0 1px;
+}
+.toolbar.top.rounded > .bg { border-radius: 0 0 6px 6px; }
+.toolbar.bottom.rounded > .bg { border-radius: 6px 6px 0 0; }
+.toolbar.top.stretched > .bg { border-width: 0 0 1px 0; }
+.toolbar.bottom.stretched > .bg { border-width: 1px 0 0 0; }
+.toolbar.blur > .bg {
+  border-color: var(--umbra-c-toolbar-inactive-border, #333);
+  background: linear-gradient(to bottom, var(--umbra-c-toolbar-inactive-background1, #1a1a1a), var(--umbra-c-toolbar-inactive-background2, #222));
+}
+
+#Toolbar > .section {
+  display: flex;
+  align-items: center;
+  gap: var(--bar-spacing);
+  padding: 0 8px;
+  height: 100%;
+}
+#Toolbar.stretched > .section { position: absolute; top: 0; bottom: 0; }
+#Toolbar.stretched > .section.left { left: 0; }
+#Toolbar.stretched > .section.center { left: 50%; transform: translateX(-50%); }
+#Toolbar.stretched > .section.right { right: 0; }
+
+/* ---- auxbar.xml (placement is inline: left/right/top/bottom from the bar's alignment and offsets) */
+
+.aux-bar {
+  position: absolute;
+  height: var(--bar-height);
+  box-sizing: border-box;
+  display: flex;
+  align-items: stretch;
+}
+.aux-bar > .bg { display: none; }
+.aux-bar.toolbar > .bg {
+  display: block;
+  border-width: 1px;
+  background: linear-gradient(to bottom, var(--umbra-c-toolbar-background1, #1a1a1a), var(--umbra-c-toolbar-background2, #222));
+}
+.aux-bar.toolbar.rounded > .bg { border-radius: 6px; }
+.aux-bar > .section {
+  display: flex;
+  align-items: center;
+  flex-grow: 1;
+  gap: var(--bar-spacing);
+}
+.aux-bar.toolbar > .section { padding: 0 2px; }
+.aux-bar.align-content-left > .section { justify-content: flex-start; }
+.aux-bar.align-content-center > .section { justify-content: center; }
+.aux-bar.align-content-right > .section { justify-content: flex-end; }
+.aux-bar.vertical { height: auto; }
+.aux-bar.vertical > .section { flex-direction: column; align-items: stretch; }
+.aux-bar.vertical.toolbar > .section { padding: 2px; }
+.aux-bar.vertical .ui-widget-standard { justify-content: center; }
+.aux-bar.is-hidden { opacity: 0; }
+.aux-bar.top-aligned.is-hidden { translate: 0 calc(-1 * (var(--bar-height) + 2px)); }
+.aux-bar.bottom-aligned.is-hidden { translate: 0 calc(var(--bar-height) + 2px); }
+
+/* ---- generic Una node */
+
+.una { display: flex; align-items: center; position: relative; box-sizing: border-box; flex-shrink: 0; }
+.una.is-interactive { cursor: default; }
+
+.una-text {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: var(--max-width, none);
+  color: var(--text, var(--umbra-c-widget-text, #ddd));
+  /* Una's outline-size 1: a 1 px ring, not a blur. */
+  --o: var(--outline, var(--umbra-c-widget-text-outline, #000));
+  text-shadow: -1px 0 var(--o), 1px 0 var(--o), 0 -1px var(--o), 0 1px var(--o);
+  transform: translate(var(--tx, 0), var(--ty, 0));
+  line-height: 1.1;
+  font-size: calc(1em + var(--fso, 0px));
+}
+/* Each run is a flex item, and flex items drop leading/trailing spaces; Una keeps them ("[月卡] 01/05"). */
+.una-text > span { color: var(--text, inherit); white-space: pre; }
+.una-glyph { height: 1.15em; width: auto; vertical-align: middle; }
+.una-fa { font-family: "UmbraFA"; }
+.una-image { width: 100%; height: 100%; object-fit: contain; transform: translateY(var(--iy, 0)); }
+
+.una-progress { position: absolute; inset: 0; pointer-events: none; display: flex; border-radius: inherit; overflow: hidden; }
+.una-progress.is-rtl { justify-content: flex-end; }
+.una-progress-bar { height: 100%; opacity: 0.35; background: var(--umbra-c-widget-progress-bar, #3a6ea5); }
+
+/* ---- widgets/_standard.xml */
+
+.ui-widget-standard {
+  height: calc(var(--bar-height) - 4px);
+  border-radius: 5px;
+  padding: 0;
+}
+.ui-widget-standard.decorated {
+  background-color: var(--umbra-c-widget-background, #2a2a2a);
+  box-shadow: inset 0 0 0 1px var(--umbra-c-widget-border, #3a3a3a);
+  padding: 0 3px;
+}
+.ui-widget-standard.decorated:hover {
+  background-color: var(--umbra-c-widget-background-hover, #333);
+  box-shadow: inset 0 0 0 1px var(--umbra-c-widget-border-hover, #555);
+}
+.ui-widget-standard > .wrapper { height: 100%; margin: 0 auto; }
+.ui-widget-standard.reverse > .wrapper { flex-direction: row-reverse; }
+
+.ui-widget-standard .icon { justify-content: center; }
+.ui-widget-standard .icon.game-icon { width: 20px; height: 20px; border-radius: 3px; overflow: hidden; }
+.ui-widget-standard .icon.fa-icon,
+.ui-widget-standard .icon.glyph-icon { font-size: 16px; padding: 0 4px; }
+.ui-widget-standard .icon.fa-icon .una-text { transform: translate(var(--tx, 0), calc(1px + var(--ty, 0px))); }
+.ui-widget-standard .icon.desaturated .una-image,
+.ui-widget-standard.is-disabled .icon .una-image { filter: grayscale(1); }
+
+.ui-widget-standard .body { padding: 0 4px; height: 100%; }
+.ui-widget-standard .single-label { flex-grow: 1; }
+.ui-widget-standard .multi-label { flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 2px; }
+.ui-widget-standard .multi-label > .text-top { font-size: 11px; }
+.ui-widget-standard .multi-label > .text-bottom { font-size: 9px; }
+.ui-widget-standard .multi-label > .text-bottom .una-text { color: var(--text, var(--umbra-c-widget-text-muted, #999)); }
+
+.ui-widget-standard.text-align-center .single-label { justify-content: center; }
+.ui-widget-standard.text-align-right .single-label { justify-content: flex-end; }
+.ui-widget-standard.text-align-center .multi-label { align-items: center; }
+.ui-widget-standard.text-align-right .multi-label { align-items: flex-end; }
+
+.ui-widget-standard.text-only .icon { display: none; }
+.ui-widget-standard.icon-only .body { display: none; }
+
+.ui-widget-standard:hover .una-text { color: var(--umbra-c-widget-text-hover, #fff); }
+.ui-widget-standard.is-disabled { opacity: 0.7; }
+.ui-widget-standard.is-disabled .una-text { color: var(--umbra-c-widget-text-disabled, #777); }
+
+/* ---- widgets/clock.xml */
+
+.ui-widget-standard .label { gap: 4px; flex-grow: 1; justify-content: center; }
+.ui-widget-standard .label > .prefix .una-text { color: var(--text, var(--umbra-c-widget-text-muted, #999)); }
+.ui-widget-standard .label > .time { font-size: 14px; font-family: var(--una-font-1, monospace); }
+
+/* ---- widgets/dtr_bar.xml */
+
+.dtr-bar { gap: 8px; flex-direction: row-reverse; height: calc(var(--bar-height) - 4px); }
+.dtr-bar > .dtr-bar-entry { height: 100%; border-radius: 5px; }
+.dtr-bar > .dtr-bar-entry.decorated {
+  background-color: var(--umbra-c-widget-background, #2a2a2a);
+  box-shadow: inset 0 0 0 1px var(--umbra-c-widget-border, #3a3a3a);
+  padding: 0 3px;
+}
+.dtr-bar > .dtr-bar-entry.decorated:hover {
+  background-color: var(--umbra-c-widget-background-hover, #333);
+  box-shadow: inset 0 0 0 1px var(--umbra-c-widget-border-hover, #555);
+}
+.dtr-bar > .dtr-bar-entry > .una { font-size: 13px; }
+.dtr-bar > .dtr-bar-entry.decorated > .una { padding: 0 4px; }
+
+/* ---- tooltip (Una draws its own near the cursor) */
+
+.una-tooltip {
+  position: fixed;
+  max-width: 420px;
+  padding: 6px 10px;
+  border-radius: 4px;
+  white-space: pre-wrap;
+  font-size: 13px;
+  pointer-events: none;
+  background: var(--umbra-c-misc-tooltip-background, rgba(20, 20, 20, 0.95));
+  color: var(--umbra-c-misc-tooltip-text, #ddd);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}

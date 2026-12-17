@@ -8,7 +8,28 @@ internal sealed partial class Toolbar(AuxBarManager auxBars, IPlayer player, Umb
     [OnDraw(executionOrder: int.MaxValue)]
     private void DrawToolbar()
     {
-        if (!visibility.IsToolbarVisible()) return;
+        long t0 = Umbra.WebUi.Bars.ToolbarProbe.Start();
+        DrawToolbarCore();
+        Umbra.WebUi.Bars.ToolbarProbe.EndDraw(t0);
+    }
+
+    private void DrawToolbarCore()
+    {
+        if (!visibility.IsToolbarVisible()) {
+            _webUi?.SetVisible(false);
+            return;
+        }
+
+        // P4: the WebUI toolbar window draws the main bar and the aux bars; Una only keeps the widget nodes (no
+        // layout, no draw).
+        if (Framework.Service<Umbra.WebUi.WebUiService>().ToolbarHost is { } web) {
+            _webUi = web;
+            web.SetVisible(true);
+            web.Update(this);
+            return;
+        }
+
+        _webUi = null;
 
         Node.TooltipBackgroundColor = Color.GetNamedColor("Misc.TooltipBackground");
         Node.TooltipTextColor       = Color.GetNamedColor("Misc.TooltipText");
@@ -27,6 +48,8 @@ internal sealed partial class Toolbar(AuxBarManager auxBars, IPlayer player, Umb
 
         if (usingWindow) ImGui.End();
     }
+
+    private Umbra.WebUi.Bars.WebUiToolbarHost? _webUi;
 
     public void Dispose()
     {
