@@ -171,7 +171,7 @@ function Button({ seq, item, onClicked }: { seq: number; item: MenuEntry; onClic
   return (
     <div role="button" aria-disabled={item.disabled} className={className} onClick={item.disabled ? undefined : () => { void clickPopupItem(seq, item.path); onClicked?.(); }}>
       <span className="umbra-menu-icon" style={item.iconColor ? { color: item.iconColor } : undefined}>
-        <PopupIcon icon={item.icon} size={22} />
+        <PopupIcon icon={item.icon} size={22} tint={item.iconColor} />
       </span>
       <span className="umbra-menu-text" style={item.textColor ? { color: item.textColor } : undefined}>
         {item.label}
