@@ -1,3 +1,5 @@
+using System.Threading.Tasks;
+using System.IO;
 using System.Reflection;
 using System.Text.Json;
 using Umbra.AuxBar;
@@ -70,10 +72,30 @@ internal sealed class WebUiSettingsController(IWebUiHost host) : IDisposable
     private const string ToolbarCssTabId = "toolbar-css";
 
     /// <summary>The CSS and the bars and widgets the editor offers selectors for.</summary>
+    private string _lastOverview = "";
+
+    private void PushThemeKit()
+    {
+        _window?.SetState(
+            WebUiContracts.ChannelThemeKit,
+            new Dictionary<string, string> {
+                ["folder"]    = Theming.WebUiThemeKit.Folder,
+                ["themeFile"] = Theming.WebUiThemeKit.ThemeFile,
+                ["overview"]  = _lastOverview,
+            },
+            WebUiJson.Default.DictionaryStringString
+        );
+    }
+
     private void PushToolbarCss()
     {
         if (_window is null) return;
+        PushThemeKit();
+        _window.SetState(WebUiContracts.ChannelToolbarCss, BuildToolbarCss(), WebUiJson.Default.ToolbarCssState);
+    }
 
+    private static ToolbarCssState BuildToolbarCss()
+    {
         List<CssTarget> bars = [new("main", null, I18N.Translate("Settings.WidgetsModule.MainToolbar"))];
         foreach (AuxBarConfig aux in Framework.Service<AuxBarManager>().All) bars.Add(new(aux.Id, null, aux.Name));
 
@@ -81,11 +103,33 @@ internal sealed class WebUiSettingsController(IWebUiHost host) : IDisposable
             .Select(w => new CssTarget(w.Id, w.Info.Id, w.GetInstanceName()))
             .ToList();
 
-        _window.SetState(
-            WebUiContracts.ChannelToolbarCss,
-            new ToolbarCssState(WebUiService.ToolbarCss ?? "", bars, widgets, WebUiService.ToolbarEnabled),
-            WebUiJson.Default.ToolbarCssState
-        );
+        return new ToolbarCssState(WebUiService.ToolbarCss ?? "", bars, widgets, WebUiService.ToolbarEnabled);
+    }
+
+    /// <summary>
+    /// Everything the settings page shows, as the channels it reads (tabs, every form, the toolbar layout), built
+    /// by the same bindings against a window that only records. For the WebUI overview export.
+    /// </summary>
+    internal static Dictionary<string, JsonElement> CaptureForOverview()
+    {
+        var window = new Theming.RecordingWindow("settings");
+        Dictionary<Type, FormBinding> forms = [];
+
+        try {
+            foreach ((Type module, Func<IFormSource> create) in MigratedModules) forms[module] = new FormBinding(window, create());
+            var aux      = forms[typeof(AuxBarFormSource)]          = new FormBinding(window, new AuxBarFormSource());
+            var profiles = forms[typeof(ToolbarProfilesFormSource)] = new FormBinding(window, new ToolbarProfilesFormSource());
+
+            using (var toolbar = new ToolbarBinding(window, aux.FormId, profiles.FormId)) toolbar.Flush();
+            foreach (FormBinding form in forms.Values) form.Flush();
+
+            window.SetState(WebUiContracts.ChannelToolbarCss, BuildToolbarCss(), WebUiJson.Default.ToolbarCssState);
+            window.SetState(WebUiContracts.ChannelSettingsTabs, BuildTabs(SettingsWindow.DiscoverModules(), forms, null, 0), WebUiJson.Default.SettingsTabsState);
+        } finally {
+            foreach (FormBinding form in forms.Values) form.Dispose();
+        }
+
+        return window.States;
     }
 
     private void OnCvarChanged(string name)
@@ -134,6 +178,26 @@ internal sealed class WebUiSettingsController(IWebUiHost host) : IDisposable
         _toolbar = new ToolbarBinding(window, auxForm.FormId, profilesForm.FormId);
 
         window.OnCommand(WebUiContracts.CommandSettingsOpenClassic, OpenClassic);
+        window.OnCommand(WebUiContracts.CommandThemeOpenFolder, _ => {
+            Directory.CreateDirectory(Theming.WebUiThemeKit.Folder);
+            Dalamud.Utility.Util.OpenLink(Theming.WebUiThemeKit.Folder);
+            return true;
+        });
+        window.OnCommand(WebUiContracts.CommandThemeExport, _payload => {
+            // The export renders icons off the framework thread; the page gets the result as an event.
+            _ = Task.Run(async () => {
+                try {
+                    string path = await Theming.WebUiThemeKit.ExportOverviewAsync(Framework.Service<WebUiService>());
+                    _lastOverview = path;
+                    await Framework.DalamudFramework.RunOnFrameworkThread(PushThemeKit);
+                    _window?.Emit(WebUiContracts.CommandThemeExport, new Dictionary<string, object> { ["ok"] = true, ["path"] = path });
+                } catch (Exception e) {
+                    Logger.Warning($"[WebUI] Overview export failed: {e}");
+                    _window?.Emit(WebUiContracts.CommandThemeExport, new Dictionary<string, object> { ["ok"] = false, ["error"] = e.Message });
+                }
+            });
+            return true;
+        });
         window.OnCommand(WebUiContracts.CommandToolbarCssSet, SetToolbarCss);
         window.OnCommand(WebUiContracts.CommandToolbarCssRefresh, _ => {
             PushToolbarCss();
@@ -157,10 +221,17 @@ internal sealed class WebUiSettingsController(IWebUiHost host) : IDisposable
 
     private void PublishTabs(string? tab)
     {
-        var version = Assembly.GetExecutingAssembly().GetName().Version;
         // Discovery scans the assemblies and constructs every classic module (which builds its Una nodes): once is
         // enough, the modules only give the tab ids and names here (O-38).
         var modules = _modules ??= SettingsWindow.DiscoverModules();
+
+        _window!.SetState(WebUiContracts.ChannelSettingsTabs, BuildTabs(modules, _forms, tab, ++_focusSeq), WebUiJson.Default.SettingsTabsState);
+    }
+
+    private static SettingsTabsState BuildTabs(IEnumerable<SettingsWindowModule> modules, Dictionary<Type, FormBinding> forms, string? tab, int focusSeq)
+    {
+        var version = Assembly.GetExecutingAssembly().GetName().Version;
+        var _forms  = forms;
 
         List<SettingsTab> tabs = [];
         foreach (var m in modules) {
@@ -179,14 +250,10 @@ internal sealed class WebUiSettingsController(IWebUiHost host) : IDisposable
             ?? tabs.FirstOrDefault(t => t.Name.Contains(tab.Trim(), StringComparison.OrdinalIgnoreCase))
         )?.Id;
 
-        _window!.SetState(
-            WebUiContracts.ChannelSettingsTabs,
-            new SettingsTabsState(
-                version is null ? "Umbra" : $"Umbra v{version.ToString(3)}",
-                tabs,
-                focus is null ? null : new SettingsTabFocus(focus, ++_focusSeq)
-            ),
-            WebUiJson.Default.SettingsTabsState
+        return new SettingsTabsState(
+            version is null ? "Umbra" : $"Umbra v{version.ToString(3)}",
+            tabs,
+            focus is null ? null : new SettingsTabFocus(focus, focusSeq)
         );
     }
 

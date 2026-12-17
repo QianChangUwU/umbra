@@ -9,6 +9,10 @@ export const Channels = {
   popup: 'popup.content',
   liveToolbar: 'toolbar.live',
   toolbarCss: 'toolbar.css',
+  /** The user's theme file (pluginConfigs/Umbra/WebUI/theme.css) as { css }: every window. */
+  userTheme: 'umbra.userTheme',
+  /** Settings: { folder, themeFile, overview } of the theme folder. */
+  themeKit: 'theme.kit',
 } as const;
 
 export const formChannel = (formId: string) => `form.${formId}`;
@@ -27,6 +31,9 @@ export const Commands = {
   toolbarRects: 'toolbar.live.rects',
   toolbarCssSet: 'toolbar.css.set',
   toolbarCssRefresh: 'toolbar.css.refresh',
+  themeOpenFolder: 'theme.openFolder',
+  /** Starts the overview export; the result arrives as the event of the same name: { ok, path | error }. */
+  themeExport: 'theme.export',
   formSet: 'form.set',
   formReset: 'form.reset',
   formRefresh: 'form.refresh',

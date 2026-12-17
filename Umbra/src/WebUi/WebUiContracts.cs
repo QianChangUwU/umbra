@@ -10,6 +10,18 @@ internal static class WebUiContracts
     /// <summary>Umbra's theme colors as CSS custom properties (name → value), see <c>Internal/ThemeTokens.cs</c>.</summary>
     public const string ChannelTheme = "umbra.theme";
 
+    /// <summary>The user's WebUI theme file (pluginConfigs/Umbra/WebUI/theme.css) as { css }, to every window.</summary>
+    public const string ChannelUserTheme = "umbra.userTheme";
+
+    /// <summary>Settings window: the theme folder, { folder, themeFile, overview } (overview: last export or "").</summary>
+    public const string ChannelThemeKit = "theme.kit";
+
+    /// <summary>Settings window: opens the theme folder in Explorer.</summary>
+    public const string CommandThemeOpenFolder = "theme.openFolder";
+
+    /// <summary>Settings window: writes overview.html; returns { ok, path | error }.</summary>
+    public const string CommandThemeExport = "theme.export";
+
     public const string CommandSettingsOpenClassic = "settings.openClassic";
     public const string CommandWindowClose         = "window.close";
 

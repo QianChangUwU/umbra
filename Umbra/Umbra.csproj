@@ -55,7 +55,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <WebUiSource Include="UI\src\**\*;UI\index.html;UI\vite.config.ts;UI\tsconfig.json;UI\package.json;UI\package-lock.json;images\logo.png" />
+        <WebUiSource Include="UI\src\**\*;UI\index.html;UI\overview.html;UI\vite.config.ts;UI\vite.overview.config.ts;UI\public\**\*;UI\tsconfig.json;UI\package.json;UI\package-lock.json;images\logo.png" />
     </ItemGroup>
 
     <Target Name="UmbraWebUiInstall" BeforeTargets="UmbraWebUiBuild" Condition="'$(SkipWebUi)' != 'true' And !Exists('$(WebUiDir)node_modules')">

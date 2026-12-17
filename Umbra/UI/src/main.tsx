@@ -3,10 +3,11 @@ import { createRoot } from 'react-dom/client';
 import { App } from './App';
 import { installDirectWheel } from './lib/directWheel';
 import { installDevDriver } from './lib/devDriver';
-import { installTheme } from './lib/theme';
+import { installTheme, installUserTheme } from './lib/theme';
 import './styles/umbra.css';
 
 installTheme();
+installUserTheme();
 installDirectWheel();
 installDevDriver();
 

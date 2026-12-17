@@ -48,6 +48,14 @@ internal sealed class WebUiService : IDisposable
     public static bool ToolbarEnabled { get; set; } = true;
 
     /// <summary>
+    /// On by default: WebUI pages take their colors from the active Umbra color theme (the same colors as the
+    /// classic windows). Off, the pages use their own default palette and the user's WebUI theme file
+    /// (pluginConfigs/Umbra/WebUI/theme.css) alone, separate from the classic theme.
+    /// </summary>
+    [ConfigVariable("WebUi.FollowColorTheme", "General", "Experimental")]
+    public static bool FollowColorTheme { get; set; } = true;
+
+    /// <summary>
     /// The user's CSS for the WebUI toolbar (P4c), applied after the built-in styles. Per profile, edited in the
     /// settings window's "Toolbar style" tab. No category: the generic settings form does not show it.
     /// </summary>
@@ -278,6 +286,13 @@ internal sealed class WebUiService : IDisposable
                 _     => _widgetEditor is not null && Emit(_widgetEditor, payload),
             };
             if (!sent) _chat.PrintError("[Umbra] That WebUI window is not open.");
+            return;
+        }
+
+        // Development: /umbra-webui theme <color theme name> applies a color theme (to compare themes in tests).
+        if (dev.Length > 1 && dev[0] == "theme") {
+            string name = string.Join(' ', dev[1..]);
+            _chat.Print(UmbraColors.Apply(name) ? $"[Umbra] Color theme: {name}" : $"[Umbra] No color theme \"{name}\".");
             return;
         }
 

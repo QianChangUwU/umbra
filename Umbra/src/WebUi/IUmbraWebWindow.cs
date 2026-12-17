@@ -1,3 +1,5 @@
+using System.Threading;
+using System.Threading.Tasks;
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
 
@@ -47,4 +49,10 @@ internal sealed record WebUiWindowSpec(string Key, string Title, string Route, V
 internal interface IWebUiHost : IDisposable
 {
     IUmbraWebWindow CreateWindow(WebUiWindowSpec spec);
+
+    /// <summary>
+    /// The bytes a page would get for a resource path ("icon/60001", "uld/…"), for pages viewed outside the game
+    /// (the WebUI overview export). Null if the path has no handler or nothing to show.
+    /// </summary>
+    Task<byte[]?> GetResourceAsync(string path) => Task.FromResult<byte[]?>(null);
 }

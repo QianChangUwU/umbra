@@ -1,3 +1,5 @@
+using System.Threading;
+using System.Threading.Tasks;
 using System.IO;
 using Dalamud.Interface.WebView;
 using Dalamud.Interface.Windowing;
@@ -33,6 +35,8 @@ internal sealed class WebUiHost : IWebUiHost
         if (_devUrl is null && !File.Exists(Path.Combine(_uiRoot, "index.html"))) {
             throw new FileNotFoundException($"WebUI build not found at {_uiRoot}");
         }
+
+        Theming.WebUiThemeKit.Start(_uiRoot);
     }
 
     public IUmbraWebWindow CreateWindow(WebUiWindowSpec spec)
@@ -62,13 +66,7 @@ internal sealed class WebUiHost : IWebUiHost
             web.AllowPinning      = false;
             web.AllowClickthrough = false;
         }
-        web.RegisterResourceHandler("icon", _icons.HandleAsync);
-        web.RegisterResourceHandler("glyph", _fonts.HandleGlyphAsync);
-        web.RegisterResourceHandler("bitmap", _fonts.HandleBitmapAsync);
-        web.RegisterResourceHandler("fa", _fonts.HandleFontAwesomeAsync);
-        web.RegisterResourceHandler("uld", _uld.HandleAsync);
-        web.RegisterResourceHandler("ufont", Bars.WebUiToolbarHost.HandleFontAsync);
-        web.RegisterResourceHandler("data", Pickers.PickerData.HandleAsync);
+        foreach ((string route, ResourceHandler handler) in Handlers()) web.RegisterResourceHandler(route, handler.Invoke);
 
         string baseUrl = _devUrl ?? $"https://{VirtualHost}/index.html";
         web.Navigate($"{baseUrl.TrimEnd('/')}{(_devUrl is null ? "" : "/")}#/{spec.Route}");
@@ -79,9 +77,42 @@ internal sealed class WebUiHost : IWebUiHost
         return window;
     }
 
+    private delegate ValueTask<WebResourceResponse?> ResourceHandler(WebResourceRequest request, CancellationToken ct);
+
+    private IEnumerable<(string Route, ResourceHandler Handler)> Handlers() => [
+        ("icon", _icons.HandleAsync),
+        ("glyph", _fonts.HandleGlyphAsync),
+        ("bitmap", _fonts.HandleBitmapAsync),
+        ("fa", _fonts.HandleFontAwesomeAsync),
+        ("uld", _uld.HandleAsync),
+        ("ufont", Bars.WebUiToolbarHost.HandleFontAsync),
+        ("data", Pickers.PickerData.HandleAsync),
+    ];
+
+    public async Task<byte[]?> GetResourceAsync(string path)
+    {
+        string clean = path.TrimStart('/');
+        int    query = clean.IndexOf('?');
+        string q     = query < 0 ? "" : clean[(query + 1)..];
+        if (query >= 0) clean = clean[..query];
+
+        int    slash = clean.IndexOf('/');
+        string route = slash < 0 ? clean : clean[..slash];
+        string rest  = slash < 0 ? "" : clean[(slash + 1)..];
+
+        foreach ((string r, ResourceHandler handler) in Handlers()) {
+            if (r != route) continue;
+            WebResourceResponse? response = await handler(new WebResourceRequest("/" + rest, q, "GET"), CancellationToken.None);
+            return response is { StatusCode: 200 } ? response.Content.ToArray() : null;
+        }
+
+        return null;
+    }
+
     public void Dispose()
     {
         foreach (var window in _windows.ToArray()) window.Dispose();
         _windows.Clear();
+        Theming.WebUiThemeKit.Stop();
     }
 }

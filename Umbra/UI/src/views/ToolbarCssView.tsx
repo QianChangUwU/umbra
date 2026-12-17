@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { Channels, refreshToolbarCss, setToolbarCss, type CssTarget, type ToolbarCssState } from '../bridge';
-import { useDalamudChannel } from '../lib/dalamud-webview/react';
+import { Channels, Commands, refreshToolbarCss, setToolbarCss, type CssTarget, type ToolbarCssState } from '../bridge';
+import { invoke } from '../lib/dalamud-webview/core';
+import { useDalamudChannel, useDalamudEvent } from '../lib/dalamud-webview/react';
 
 /** Keep in sync with WebUiService.ToolbarCssMaxLength. */
 const MAX_LENGTH = 64 * 1024;
@@ -144,6 +145,7 @@ export function ToolbarCssView() {
         </div>
       </div>
       <aside className="umbra-css-side">
+        <ThemeKit />
         <section>
           <h3>示例</h3>
           <p className="umbra-muted">点一下插入到光标处。</p>
@@ -186,6 +188,53 @@ export function ToolbarCssView() {
         </section>
       </aside>
     </div>
+  );
+}
+
+interface ThemeKitState {
+  folder?: string;
+  themeFile?: string;
+  overview?: string;
+}
+
+/** The theme file for every WebUI window, its templates and the overview page (WebUiThemeKit.cs). */
+function ThemeKit() {
+  const kit = useDalamudChannel<ThemeKitState>(Channels.themeKit);
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<string | null>(null);
+
+  useDalamudEvent<{ ok: boolean; path?: string; error?: string }>(Commands.themeExport, r => {
+    setBusy(false);
+    setResult(r.ok ? `已生成：${r.path}` : `生成失败：${r.error}`);
+  });
+
+  const exportOverview = () => {
+    setBusy(true);
+    setResult(null);
+    void invoke(Commands.themeExport).catch(e => {
+      setBusy(false);
+      setResult(`生成失败：${e}`);
+    });
+  };
+
+  return (
+    <section className="umbra-theme-kit">
+      <h3>主题文件（所有 WebUI 窗口）</h3>
+      <p className="umbra-muted">
+        theme.css 作用于工具栏、弹出层和设置窗口，保存后自动生效；本页的 CSS 排在它之后。template 里有全部变量、类名和内置样式。
+        总览页把所有界面放在一页，可以用浏览器打开，改 theme.css 后刷新即可预览。
+      </p>
+      {kit?.folder && <code className="umbra-theme-kit-path">{kit.folder}</code>}
+      <div className="umbra-theme-kit-buttons">
+        <button className="umbra-button" onClick={() => void invoke(Commands.themeOpenFolder)}>
+          打开文件夹
+        </button>
+        <button className="umbra-button" disabled={busy} onClick={exportOverview}>
+          {busy ? '生成中…' : '生成总览页'}
+        </button>
+      </div>
+      {result && <p className="umbra-muted">{result}</p>}
+    </section>
   );
 }
 

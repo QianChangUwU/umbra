@@ -76,6 +76,9 @@ internal sealed class WebUiToolbarHost : IDisposable
     }
 
     /// <summary>Development: writes the last snapshot pushed to the page to <paramref name="file"/>.</summary>
+    /// <summary>The last toolbar snapshot sent to the page (JSON), for the overview export.</summary>
+    internal string? LastJson => _lastJson;
+
     public bool DumpSnapshot(string file)
     {
         if (_lastJson is null) return false;

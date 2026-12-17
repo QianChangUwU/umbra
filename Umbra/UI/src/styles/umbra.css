@@ -14,16 +14,22 @@
   --umbra-text-bright: var(--umbra-c-window-text-light, rgb(255, 255, 255));
   --umbra-bg: var(--umbra-c-window-background, rgb(33, 32, 33));
   --umbra-bg-raised: var(--umbra-c-window-background-light, rgb(41, 40, 41));
-  --umbra-bg-sunken: var(--umbra-c-window-titlebar-background, rgb(16, 16, 16));
+  /* Panels beside the content (tab rail, footers, dialog headers): a shade of the window background, so text that
+     reads on the window reads here too. The titlebar color is not used: light themes (YoRHa Light, Metal) give it
+     a dark titlebar with light text, which hid the dark tab names. */
+  --umbra-bg-sunken: color-mix(in srgb, var(--umbra-bg) 86%, rgb(0, 0, 0));
   --umbra-border: var(--umbra-c-window-border, rgb(72, 72, 72));
   --umbra-accent: var(--umbra-c-window-accent-color, rgb(185, 142, 76));
   --umbra-accent-soft: color-mix(in srgb, var(--umbra-accent) 24%, transparent);
-  --umbra-on-accent: rgb(255, 255, 255);
+  /* Text and knobs on the accent color. C# picks a dark or light color by the accent's brightness. */
+  --umbra-on-accent: var(--umbra-c-on-accent, rgb(255, 255, 255));
   --umbra-divider: color-mix(in srgb, var(--umbra-border) 55%, transparent);
   --umbra-hover: color-mix(in srgb, var(--umbra-text) 7%, transparent);
   --umbra-hover-strong: color-mix(in srgb, var(--umbra-text) 12%, transparent);
 
   --umbra-title-text: var(--umbra-c-window-titlebar-text, rgb(208, 208, 208));
+  --umbra-title-bg: linear-gradient(var(--umbra-c-window-titlebar-gradient1, rgb(47, 46, 47)), var(--umbra-c-window-titlebar-gradient2, rgb(26, 26, 26)));
+  --umbra-close-x: var(--umbra-c-window-titlebar-close-button-x, rgb(208, 208, 208));
   --umbra-title-border: var(--umbra-c-window-titlebar-border, rgb(64, 64, 64));
   --umbra-close-hover: var(--umbra-c-window-titlebar-close-button-hover, rgb(144, 64, 48));
 
@@ -69,11 +75,11 @@ button { font: inherit; color: inherit; }
 }
 .umbra-window-header {
   flex: none; height: var(--umbra-header-height); display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px;
-  background: var(--umbra-bg-sunken); border-bottom: 1px solid var(--umbra-title-border); cursor: default;
+  background: var(--umbra-title-bg); color: var(--umbra-title-text); border-bottom: 1px solid var(--umbra-title-border); cursor: default;
 }
 .umbra-window-icon { width: 20px; height: 20px; }
 .umbra-window-title { flex: 1; font-weight: 600; color: var(--umbra-title-text); }
-.umbra-window-close { width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; cursor: pointer; }
+.umbra-window-close { width: 28px; height: 28px; border: 0; border-radius: 6px; background: transparent; color: var(--umbra-close-x); cursor: pointer; }
 .umbra-window-close:hover { background: var(--umbra-close-hover); }
 .umbra-window-body { flex: 1; min-height: 0; }
 .umbra-window-footer { flex: none; padding: 6px 12px; border-top: 1px solid var(--umbra-border); background: var(--umbra-bg-sunken); }
@@ -734,3 +740,26 @@ button { font: inherit; color: inherit; }
     transparent 100%
   );
 }
+
+/* ---------------------------------------------------------------- theme file section (toolbar style tab) */
+.umbra-theme-kit { padding: 10px; border: 1px solid var(--umbra-border); border-radius: 6px; background: var(--umbra-bg-raised); }
+.umbra-theme-kit-path {
+  display: block; margin: 0 0 8px; padding: 4px 6px; border-radius: 4px; background: var(--umbra-bg-sunken);
+  font: 11px Consolas, 'Cascadia Mono', monospace; word-break: break-all; user-select: text;
+}
+.umbra-theme-kit-buttons { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ---------------------------------------------------------------- built-in theme touches
+   html[data-umbra-theme] is the active Umbra color theme as a slug ("yorha-dark", "clear-blue", "umbra"; "webui" when
+   the WebUI does not follow the color theme), see lib/theme.ts. These rules only shape the WebUI; the colors come
+   from the theme itself. The live toolbar mirrors Una and is left alone. */
+
+/* YoRHa: square corners and a square marker on the active tab, as the theme's namesake UI. */
+html[data-umbra-theme^="yorha"] { --umbra-radius: 0px; }
+html[data-umbra-theme^="yorha"] body *:not(.umbra-live-root, .umbra-live-root *) { border-radius: 0 !important; }
+html[data-umbra-theme^="yorha"] .umbra-settings-tab.is-active { position: relative; padding-left: 22px; }
+html[data-umbra-theme^="yorha"] .umbra-settings-tab.is-active::before {
+  content: ""; position: absolute; left: 9px; top: 50%; width: 6px; height: 6px; margin-top: -3px;
+  background: var(--umbra-text);
+}
+html[data-umbra-theme^="yorha"] .umbra-window-title { letter-spacing: 0.06em; }

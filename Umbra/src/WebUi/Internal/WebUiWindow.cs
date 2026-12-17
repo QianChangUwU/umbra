@@ -38,6 +38,10 @@ internal sealed class WebUiWindow : IUmbraWebWindow
             return null;
         });
         OnCommand(WebUiContracts.CommandScriptHelp, _ => Pickers.ScriptHelpData.Build());
+
+        // The user's theme file, now and whenever it is saved.
+        PushUserTheme();
+        Theming.WebUiThemeKit.CssChanged += PushUserTheme;
         OnCommand(WebUiContracts.CommandClipboardSet, p => {
             ImGui.SetClipboardText(p.GetProperty("text").GetString() ?? string.Empty);
             return true;
@@ -97,10 +101,14 @@ internal sealed class WebUiWindow : IUmbraWebWindow
 
     private void OnClosed() => Closed?.Invoke();
 
+    private void PushUserTheme() =>
+        SetState(WebUiContracts.ChannelUserTheme, new Dictionary<string, string> { ["css"] = Theming.WebUiThemeKit.Css }, WebUiJson.Default.DictionaryStringString);
+
     public void Dispose()
     {
         if (_disposed) return;
         _disposed    =  true;
+        Theming.WebUiThemeKit.CssChanged -= PushUserTheme;
         _web.Closed -= OnClosed;
         Framework.DalamudFramework.Update -= OnUpdate;
         _web.Dispose();

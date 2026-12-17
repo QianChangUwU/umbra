@@ -365,6 +365,8 @@
   "CVAR.WebUi.Popups.Description": "工具栏弹出层（菜单类、套装切换器、音量、天气、搭档）改用新版网页界面显示。需要带 WebView 的 Dalamud（Soil）；不支持时自动使用经典弹出层。",
   "CVAR.WebUi.Toolbar.Name": "工具栏使用新版界面（WebUI）",
   "CVAR.WebUi.Toolbar.Description": "主工具栏和辅助栏改用新版网页界面绘制，外观可以在“工具栏样式”页用 CSS 定制。需要带 WebView 的 Dalamud（Soil）；不支持时自动使用经典工具栏。",
+  "CVAR.WebUi.FollowColorTheme.Name": "WebUI 配色跟随 Umbra 颜色主题",
+  "CVAR.WebUi.FollowColorTheme.Description": "开启时，新版界面使用和经典界面相同的颜色主题。关闭后，设置窗口和弹出层改用新版界面自己的默认配色，由主题文件（pluginConfigs/Umbra/WebUI/theme.css）定制，不影响经典界面。工具栏照搬经典工具栏的颜色，要在主题文件里用 !important 覆盖。主题文件和总览页在“工具栏样式”页。",
   "CVAR.General.UseGameMouseCursor.Name": "使用游戏的鼠标光标",
   "CVAR.General.UseGameMouseCursor.Description": "是否使用游戏的鼠标光标代替操作系统的默认光标。请注意，这是一个全局设置，会影响其他Dalamud插件。如果另一个插件已经更改了此设置，在这里更改可能不会生效。",
   "CVAR.General.ShowInputControlDescriptions.Name": "显示输入字段描述",
