@@ -669,9 +669,17 @@ button { font: inherit; color: inherit; }
 }
 .umbra-companion-action { padding: 4px 10px; font-size: 13px; }
 
-/* ---- Toolbar style tab (views/ToolbarCssView.tsx) */
+/* ---- Interface style tab (views/ToolbarCssView.tsx) */
 
-.umbra-css { display: flex; gap: 14px; height: 100%; min-height: 0; padding: 12px 14px; box-sizing: border-box; }
+/* "Interface style" tab: the theme card on top, the toolbar CSS editor below (ToolbarCssView). */
+.umbra-style { display: flex; flex-direction: column; height: 100%; min-height: 0; padding: 12px 14px; box-sizing: border-box; gap: 8px; }
+.umbra-style-heading { margin: 0; font-size: 13px; font-weight: 600; }
+.umbra-style-theme { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--umbra-border); border-radius: 6px; background: var(--umbra-bg-raised); flex-shrink: 0; }
+.umbra-style-theme .umbra-form-fields.is-embedded { margin: 0 -12px; }
+.umbra-style-files { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; }
+.umbra-style-files > .umbra-muted { margin: 0; font-size: 12px; grid-column: 1 / -1; }
+.umbra-style-files > .umbra-theme-kit-path { margin: 0; }
+.umbra-css { display: flex; gap: 14px; flex: 1; min-height: 0; }
 .umbra-css-main { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
 .umbra-css-main .umbra-form-page-description { margin: 0; }
 .umbra-css-editor {

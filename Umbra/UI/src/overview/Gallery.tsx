@@ -19,7 +19,7 @@ export function Gallery() {
     return (
       <div className="ov-gallery">
         <h1>Umbra WebUI 总览</h1>
-        <p>没有找到 overview-data.js。请在游戏里打开 Umbra 设置 → 工具栏样式 → “生成总览页”，然后重新打开这个文件。</p>
+        <p>没有找到 overview-data.js。请在游戏里打开 Umbra 设置 → 界面样式 → “生成总览页”，然后重新打开这个文件。</p>
       </div>
     );
   }

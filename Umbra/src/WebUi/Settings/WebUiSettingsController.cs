@@ -175,6 +175,8 @@ internal sealed class WebUiSettingsController(IWebUiHost host) : IDisposable
         _forms[typeof(AuxBarFormSource)] = auxForm;
         var profilesForm = new FormBinding(window, new ToolbarProfilesFormSource());
         _forms[typeof(ToolbarProfilesFormSource)] = profilesForm;
+        // The theme card of the "Interface style" tab (ToolbarCssView renders it by its fixed id).
+        _forms[typeof(WebThemeFormSource)] = new FormBinding(window, new WebThemeFormSource());
         _toolbar = new ToolbarBinding(window, auxForm.FormId, profilesForm.FormId);
 
         window.OnCommand(WebUiContracts.CommandSettingsOpenClassic, OpenClassic);

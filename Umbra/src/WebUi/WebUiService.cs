@@ -57,7 +57,7 @@ internal sealed class WebUiService : IDisposable
 
     /// <summary>
     /// The user's CSS for the WebUI toolbar (P4c), applied after the built-in styles. Per profile, edited in the
-    /// settings window's "Toolbar style" tab. No category: the generic settings form does not show it.
+    /// settings window's "Interface style" tab. No category: the generic settings form does not show it.
     /// </summary>
     /// <summary>
     /// The WebUI theme laid over the color theme: "" for none, "builtin:&lt;id&gt;" (Umbra/UI/public/themes) or

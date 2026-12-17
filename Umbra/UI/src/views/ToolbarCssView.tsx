@@ -2,6 +2,10 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Channels, Commands, refreshToolbarCss, setToolbarCss, type CssTarget, type ToolbarCssState } from '../bridge';
 import { invoke } from '../lib/dalamud-webview/core';
 import { useDalamudChannel, useDalamudEvent } from '../lib/dalamud-webview/react';
+import { FormView } from '../forms/FormView';
+
+/** WebThemeFormSource.FormId. */
+const THEME_FORM = 'webtheme';
 
 /** Keep in sync with WebUiService.ToolbarCssMaxLength. */
 const MAX_LENGTH = 64 * 1024;
@@ -45,8 +49,9 @@ const SNIPPETS: Snippet[] = [
 ];
 
 /**
- * The "Toolbar style" settings tab (P4c): the user's CSS for the WebUI toolbar (WebUi.Toolbar.Css). Edits stay in
- * the page until applied (button or Ctrl+Enter); the toolbar then gets the new CSS on its own channel.
+ * The "Interface style" settings tab, in the order the CSS stacks: the theme card (WebUI theme, follow the color
+ * theme, the theme files and the overview page), then the user's CSS for the WebUI toolbar (WebUi.Toolbar.Css,
+ * P4c). Edits stay in the page until applied (button or Ctrl+Enter); the toolbar then gets the CSS on its own channel.
  */
 export function ToolbarCssView() {
   const state = useDalamudChannel<ToolbarCssState>(Channels.toolbarCss);
@@ -113,10 +118,13 @@ export function ToolbarCssView() {
   if (!state) return <div className="umbra-loading">…</div>;
 
   return (
+    <div className="umbra-style">
+      <ThemeCard />
+      <h3 className="umbra-style-heading">工具栏 CSS</h3>
     <div className="umbra-css">
       <div className="umbra-css-main">
         <p className="umbra-form-page-description">
-          用 CSS 改新版工具栏的外观，写法和网页一样，排在内置样式之后。按 Ctrl+Enter 或点“应用”生效，跟着当前配置文件保存。
+          只作用于新版工具栏，排在主题和 theme.css 之后，跟着当前配置文件保存。按 Ctrl+Enter 或点“应用”生效。
           {!state.live && <strong>　新版工具栏现在没开（常规 → 实验性设置 → 工具栏使用新版界面），开了才看得到效果。</strong>}
         </p>
         <textarea
@@ -145,7 +153,6 @@ export function ToolbarCssView() {
         </div>
       </div>
       <aside className="umbra-css-side">
-        <ThemeKit />
         <section>
           <h3>示例</h3>
           <p className="umbra-muted">点一下插入到光标处。</p>
@@ -188,6 +195,7 @@ export function ToolbarCssView() {
         </section>
       </aside>
     </div>
+    </div>
   );
 }
 
@@ -197,8 +205,8 @@ interface ThemeKitState {
   overview?: string;
 }
 
-/** The theme file for every WebUI window, its templates and the overview page (WebUiThemeKit.cs). */
-function ThemeKit() {
+/** The WebUI theme, the theme files and the overview page (WebThemeFormSource.cs, WebUiThemeKit.cs). */
+function ThemeCard() {
   const kit = useDalamudChannel<ThemeKitState>(Channels.themeKit);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
@@ -218,22 +226,26 @@ function ThemeKit() {
   };
 
   return (
-    <section className="umbra-theme-kit">
-      <h3>主题文件（所有 WebUI 窗口）</h3>
-      <p className="umbra-muted">
-        theme.css 作用于工具栏、弹出层和设置窗口，保存后自动生效；本页的 CSS 排在它之后。template 里有全部变量、类名和内置样式。
-        总览页把所有界面放在一页，可以用浏览器打开，改 theme.css 后刷新即可预览。
-      </p>
-      {kit?.folder && <code className="umbra-theme-kit-path">{kit.folder}</code>}
-      <div className="umbra-theme-kit-buttons">
-        <button className="umbra-button" onClick={() => void invoke(Commands.themeOpenFolder)}>
-          打开文件夹
-        </button>
-        <button className="umbra-button" disabled={busy} onClick={exportOverview}>
-          {busy ? '生成中…' : '生成总览页'}
-        </button>
+    <section className="umbra-style-theme">
+      <h3 className="umbra-style-heading">主题</h3>
+      <FormView formId={THEME_FORM} page="webtheme" compact />
+      <div className="umbra-style-files">
+        <p className="umbra-muted">
+          叠加顺序：颜色主题 → 新版界面主题 → theme.css → 下面的工具栏 CSS，后面的覆盖前面的。自己的主题放进文件夹里的
+          themes/，会出现在上面的列表里；theme.css 对所有新版窗口生效；template/ 里有全部变量、类名和内置主题的源文件。
+          保存后都会自动生效。总览页把所有界面放在一页，用浏览器打开即可预览。
+        </p>
+        {kit?.folder && <code className="umbra-theme-kit-path">{kit.folder}</code>}
+        <div className="umbra-theme-kit-buttons">
+          <button className="umbra-button" onClick={() => void invoke(Commands.themeOpenFolder)}>
+            打开文件夹
+          </button>
+          <button className="umbra-button" disabled={busy} onClick={exportOverview}>
+            {busy ? '生成中…' : '生成总览页'}
+          </button>
+        </div>
+        {result && <p className="umbra-muted">{result}</p>}
       </div>
-      {result && <p className="umbra-muted">{result}</p>}
     </section>
   );
 }

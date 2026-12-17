@@ -52,6 +52,9 @@ internal sealed class CvarFormSource : IFormSource
 
     private static FormField? ToField(Cvar cvar)
     {
+        // Shown with the WebUI theme on the "Interface style" tab (WebThemeFormSource); the classic window still lists it.
+        if (cvar.Id == "WebUi.FollowColorTheme") return null;
+
         string  label = I18N.Translate($"CVAR.{cvar.Id}.Name");
         string? desc  = I18N.Has($"CVAR.{cvar.Id}.Description") ? I18N.Translate($"CVAR.{cvar.Id}.Description") : null;
         bool    isDef = cvar.Value is null || cvar.Value.Equals(cvar.Default);

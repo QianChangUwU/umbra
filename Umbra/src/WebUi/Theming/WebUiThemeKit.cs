@@ -235,7 +235,7 @@ internal static class WebUiThemeKit
          *   template/theme-template.css  every variable and class name, with examples
          *   template/umbra-base.css      the built-in styles (reference)
          *   overview.html                every view on one page; open it in a browser, edit this file, refresh
-         *                                (Settings → Toolbar style → "Export overview" writes it)
+         *                                (Settings → Interface style → "Export overview" writes it)
          *
          * The toolbar style tab in the settings window still adds its per-profile CSS after this file.
          */
