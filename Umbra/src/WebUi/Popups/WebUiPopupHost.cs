@@ -34,6 +34,7 @@ internal sealed class WebUiPopupHost : IDisposable
     private long         _shownAt;
     private Vector2      _placedAt;
     private Vector2      _placedSize;
+    private int          _hideSeq;
 
     private Dictionary<string, Action> _clicks        = [];
     private Dictionary<string, Action> _contextClicks = [];
@@ -52,6 +53,12 @@ internal sealed class WebUiPopupHost : IDisposable
         });
 
         _window.OnCommand(WebUiContracts.CommandPopupContext, OnContext);
+
+        // The page painted the empty content of a closed popup: now hiding leaves a blank texture behind.
+        _window.OnCommand(WebUiContracts.CommandPopupBlank, p => {
+            FinishHide(p.GetProperty("seq").GetInt32());
+            return null;
+        });
 
         _window.OnCommand(WebUiContracts.CommandPopupValue, p => {
             if (p.GetProperty("seq").GetInt32() != _seq || _owner is null) return false;
@@ -91,6 +98,7 @@ internal sealed class WebUiPopupHost : IDisposable
 
     public void Begin(WidgetPopup owner)
     {
+        _hideSeq     = 0; // A hide still waiting for the blank frame is moot: the window shows again.
         _owner       = owner;
         _seq++;
         _box         = null;
@@ -108,9 +116,22 @@ internal sealed class WebUiPopupHost : IDisposable
         _shown         = false;
         _clicks        = [];
         _contextClicks = [];
-        _window.Hide();
         _seq++;
         _window.SetState(WebUiContracts.ChannelPopup, new PopupContent(_seq, "floating", true, false, _pad, null), WebUiJson.Default.PopupContent);
+
+        // Hiding now would freeze the closed popup in the window's texture, and the next popup would show it for a
+        // few frames before its own content arrives (O-40). Hide once the page painted the empty content (it
+        // reports popup.blank), or after a short fallback. The empty page is passthrough, so nothing is blocked.
+        int seq = _seq;
+        _hideSeq = seq;
+        Framework.DalamudFramework.RunOnTick(() => FinishHide(seq), TimeSpan.FromMilliseconds(250));
+    }
+
+    private void FinishHide(int seq)
+    {
+        if (seq != _hideSeq || _owner is not null) return;
+        _hideSeq = 0;
+        _window.Hide();
     }
 
     /// <summary>Rebuilds the content (at most every 100 ms) and pushes it when it changed.</summary>

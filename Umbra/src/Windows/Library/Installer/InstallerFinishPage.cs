@@ -21,6 +21,7 @@ internal sealed class InstallerFinishPage(IPlayer player, WindowManager windowMa
     protected override void OnDeactivate()
     {
         if (!_openSettings) return;
-        windowManager.Present("UmbraSettings", new SettingsWindow());
+        if (!Framework.Service<Umbra.WebUi.WebUiService>().TryOpenSettings())
+            windowManager.Present("UmbraSettings", new SettingsWindow());
     }
 }

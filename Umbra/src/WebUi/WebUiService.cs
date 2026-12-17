@@ -31,21 +31,21 @@ internal sealed class WebUiService : IDisposable
     private WebUiWidgetEditor?       _widgetEditor;
 
     /// <summary>
-    /// Opt-in while the WebUI is experimental: when on, windows that have a WebUI version (so far the widget
-    /// instance editor) open in it. Off, or without WebView, everything uses the classic windows.
+    /// On by default: the settings window and the widget instance editor open in the WebUI. Off, or without
+    /// WebView, everything uses the classic windows.
     /// </summary>
     [ConfigVariable("WebUi.Enabled", "General", "Experimental")]
-    public static bool Enabled { get; set; } = false;
+    public static bool Enabled { get; set; } = true;
 
-    /// <summary>Opt-in: toolbar popups that have a WebUI version (menus, gearset switcher, volume, weather, companion) open in the WebUI popup window.</summary>
+    /// <summary>On by default: toolbar popups that have a WebUI version (menus, gearset switcher, volume, weather, companion) open in the WebUI popup window.</summary>
     [ConfigVariable("WebUi.Popups", "General", "Experimental")]
-    public static bool PopupsEnabled { get; set; } = false;
+    public static bool PopupsEnabled { get; set; } = true;
 
     private WebUiPopupHost? _popupHost;
 
-    /// <summary>Opt-in (P4): the main toolbar and the aux bars are drawn by the WebUI toolbar window instead of Una.</summary>
+    /// <summary>On by default (P4): the main toolbar and the aux bars are drawn by the WebUI toolbar window instead of Una.</summary>
     [ConfigVariable("WebUi.Toolbar", "General", "Experimental")]
-    public static bool ToolbarEnabled { get; set; } = false;
+    public static bool ToolbarEnabled { get; set; } = true;
 
     /// <summary>
     /// The user's CSS for the WebUI toolbar (P4c), applied after the built-in styles. Per profile, edited in the
@@ -134,6 +134,9 @@ internal sealed class WebUiService : IDisposable
             return _host;
         }
     }
+
+    /// <summary>Opens the WebUI settings window if the WebUI is enabled and available; false means use the classic one.</summary>
+    public bool TryOpenSettings(string? tab = null) => Enabled && OpenSettings(tab);
 
     public bool OpenSettings(string? tab = null)
     {

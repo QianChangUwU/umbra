@@ -77,6 +77,11 @@ internal static class ThemeTokens
     internal static string ToCss(uint color)
     {
         uint r = color & 0xFF, g = (color >> 8) & 0xFF, b = (color >> 16) & 0xFF, a = (color >> 24) & 0xFF;
-        return a == 0xFF ? $"rgb({r}, {g}, {b})" : $"rgba({r}, {g}, {b}, {a / 255f:0.###})";
+        if (a == 0xFF) return $"rgb({r}, {g}, {b})";
+
+        // Una draws through premultiplied textures that are blended as straight alpha, so a translucent color
+        // shows as c·a² over the background: darker than the same rgba in CSS. Premultiplying once here gives
+        // the classic look (O-41).
+        return $"rgba({r * a / 255}, {g * a / 255}, {b * a / 255}, {a / 255f:0.###})";
     }
 }

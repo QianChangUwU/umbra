@@ -22,6 +22,7 @@ export const Commands = {
   popupClick: 'popup.click',
   popupContext: 'popup.context',
   popupValue: 'popup.value',
+  popupBlank: 'popup.blank',
   toolbarInput: 'toolbar.live.input',
   toolbarRects: 'toolbar.live.rects',
   toolbarCssSet: 'toolbar.css.set',
@@ -71,6 +72,8 @@ export const reportPopupSize = (seq: number, width: number, height: number) => i
 export const clickPopupItem = (seq: number, path: string) => invoke<boolean>(Commands.popupClick, { seq, path });
 export const setPopupValue = (seq: number, path: string, value: number | boolean | string) =>
   invoke<boolean>(Commands.popupValue, { seq, path, value });
+/** The empty content of a closed popup is on screen; the window may hide now (O-40). */
+export const reportPopupBlank = (seq: number) => invoke<null>(Commands.popupBlank, { seq });
 export const getPopupContext = (seq: number, path: string) => invoke<MenuContent | null>(Commands.popupContext, { seq, path });
 
 /** A toolbar popup's content, see src/WebUi/Popups/PopupModel.cs. */

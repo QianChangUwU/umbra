@@ -381,11 +381,29 @@ function Text({ runs }: { runs: LiveRun[] }) {
 
 function Tooltip({ tip }: { tip: Tip }) {
   // Below the cursor in the top half of the screen, above it in the bottom half; Una draws tooltips near the
-  // cursor too.
-  const top = tip.y < window.innerHeight / 2;
-  const style: CSSProperties = top ? { left: tip.x + 12, top: tip.y + 20 } : { left: tip.x + 12, bottom: `calc(100% - ${tip.y - 12}px)` };
+  // cursor too. Placed after measuring: near the right edge it goes left of the cursor instead of being squeezed
+  // into a one-character column (fixed elements shrink to the room left of them).
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // The root is zoomed by Una's scale: mouse coordinates are screen pixels, the tooltip's are zoomed ones.
+    const zoom = parseFloat(getComputedStyle(el.parentElement!).zoom || '1') || 1;
+    const vw = window.innerWidth / zoom;
+    const vh = window.innerHeight / zoom;
+    const { offsetWidth: w, offsetHeight: h } = el;
+    const x = tip.x / zoom;
+    const y = tip.y / zoom;
+    let left = x + 12;
+    if (left + w > vw - 4) left = Math.max(4, x - 12 - w);
+    const top = y < vh / 2 ? Math.min(y + 20, vh - h - 4) : Math.max(4, y - 12 - h);
+    setPos({ left, top });
+  }, [tip]);
+
+  const style: CSSProperties = pos ? { left: pos.left, top: pos.top } : { left: 0, top: 0, visibility: 'hidden' };
   return (
-    <div className="una-tooltip" style={style}>
+    <div ref={ref} className="una-tooltip" style={style}>
       {tip.text}
     </div>
   );

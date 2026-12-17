@@ -12,6 +12,7 @@ type DevAction =
   | { verb: 'slide'; text: string }
   | { verb: 'type'; text: string; enter?: boolean }
   | { verb: 'probe'; text: string }
+  | { verb: 'hover'; text: string }
   | { verb: 'dump' };
 
 const report = (ok: boolean, message: string) => void invoke('dev.report', { ok, message });
@@ -193,6 +194,30 @@ function drag(spec: string) {
   }, 50);
 }
 
+/**
+ * "hover <selector>": moves the pointer onto the first element matching the CSS selector (its centre), firing
+ * mouseover/mouseenter like a real pointer, so delayed hovers and tooltips run. "hover" alone leaves it.
+ */
+let hovered: HTMLElement | null = null;
+function hover(selector: string) {
+  const leave = () => {
+    if (!hovered) return;
+    hovered.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: document.body }));
+    hovered.dispatchEvent(new MouseEvent('mouseleave', { bubbles: false }));
+    hovered = null;
+  };
+  leave();
+  if (!selector) return report(true, 'hover: left');
+  const el = document.querySelector<HTMLElement>(selector);
+  if (!el) return report(false, `hover: nothing matches "${selector}"`);
+  const r = el.getBoundingClientRect();
+  const init = { bubbles: true, cancelable: true, clientX: r.left + r.width / 2, clientY: r.top + r.height / 2, relatedTarget: document.body };
+  el.dispatchEvent(new MouseEvent('mouseover', init));
+  el.dispatchEvent(new MouseEvent('mouseenter', { ...init, bubbles: false }));
+  hovered = el;
+  report(true, `hover: ${selector} at ${Math.round(init.clientX)},${Math.round(init.clientY)}`);
+}
+
 /** Size and the computed styles that decide visibility, for every element matching a CSS selector (max 6). */
 function probe(selector: string) {
   const els = [...document.querySelectorAll<HTMLElement>(selector)].slice(0, 6);
@@ -220,6 +245,7 @@ export function installDevDriver() {
       else if (a.verb === 'field') field(a.text);
       else if (a.verb === 'drag') drag(a.text);
       else if (a.verb === 'probe') probe(a.text);
+      else if (a.verb === 'hover') hover(a.text);
       else dump();
     } catch (e) {
       report(false, `${a.verb}: ${String(e)}`);

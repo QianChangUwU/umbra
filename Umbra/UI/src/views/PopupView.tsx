@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
-import { Channels, clickPopupItem, getPopupContext, reportPopupSize, type MenuContent, type MenuEntry, type PopupContent } from '../bridge';
+import { Channels, clickPopupItem, getPopupContext, reportPopupBlank, reportPopupSize, type MenuContent, type MenuEntry, type PopupContent } from '../bridge';
 import { GearsetView } from './GearsetView';
 import { VolumeView } from './VolumeView';
 import { WeatherView } from './WeatherView';
@@ -51,6 +51,16 @@ export function PopupView() {
     observer.observe(box);
     return () => observer.disconnect();
   }, [seq, hasBody]);
+
+  // A closed popup: once the empty page has been painted (two frames), let C# hide the window, so the texture it
+  // keeps while hidden is blank and the next popup does not flash this one (O-40).
+  useEffect(() => {
+    if (!content || hasBody) return;
+    let id = requestAnimationFrame(() => {
+      id = requestAnimationFrame(() => void reportPopupBlank(seq));
+    });
+    return () => cancelAnimationFrame(id);
+  }, [content, hasBody, seq]);
 
   if (!content || !hasBody) return null;
 

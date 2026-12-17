@@ -61,6 +61,9 @@ internal static class WebUiContracts
     /// <summary>Settings window: { css } stores the user's toolbar CSS (WebUi.Toolbar.Css).</summary>
     public const string CommandToolbarCssSet = "toolbar.css.set";
 
+    /// <summary>Popup page: { seq } the empty content of a closed popup is painted (the window can hide).</summary>
+    public const string CommandPopupBlank = "popup.blank";
+
     /// <summary>Settings window: sends <see cref="ChannelToolbarCss"/> again (widgets may have changed since it opened).</summary>
     public const string CommandToolbarCssRefresh = "toolbar.css.refresh";
 

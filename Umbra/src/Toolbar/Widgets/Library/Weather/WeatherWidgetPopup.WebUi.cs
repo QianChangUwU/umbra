@@ -22,6 +22,6 @@ internal partial class WeatherWidgetPopup
             items.Add(new(item.IconId, item.Name, I18N.FormatTime(item.TimeSpan, TimeFormat)));
         }
 
-        return new(Weather: new(current.IconId, current.Name, zone.Name, $"#{GetDominantColor(current.IconId):x6}", items));
+        return new(Weather: new(current.IconId, current.Name, zone.Name, Umbra.WebUi.Internal.ThemeTokens.ToCss(0xFF000000 | GetDominantColor(current.IconId)), items));
     }
 }

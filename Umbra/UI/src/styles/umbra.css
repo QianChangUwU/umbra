@@ -459,13 +459,13 @@ button { font: inherit; color: inherit; }
   color: var(--umbra-c-widget-popup-menu-text, #ddd);
 }
 .umbra-gs-bg { position: absolute; inset: 3px; display: flex; flex-direction: column; pointer-events: none; border-radius: inherit; overflow: hidden; }
-.umbra-gs-bg > .top { height: 100px; flex: none; background: linear-gradient(to bottom, transparent, var(--role)); opacity: 0.75; }
-.umbra-gs-bg > .bottom { flex: 1; background: linear-gradient(to bottom, var(--role), transparent); opacity: 0.45; }
+.umbra-gs-bg > .top { height: 100px; flex: none; --fade-c: var(--role); --fade-to: to top; opacity: 0.75; }
+.umbra-gs-bg > .bottom { flex: 1; --fade-c: var(--role); --fade-to: to bottom; opacity: 0.45; }
 
 .umbra-gs-header { position: relative; display: flex; gap: 15px; padding: 15px 15px 0 15px; }
 .umbra-gs-header-icon {
   flex: none; width: 74px; height: 74px; box-sizing: border-box; padding: 4px;
-  background: rgba(255, 255, 255, 0.27); border: 1px solid var(--umbra-c-widget-border, #3a3a3a); border-radius: 8px;
+  background: rgba(69, 69, 69, 0.27); border: 1px solid var(--umbra-c-widget-border, #3a3a3a); border-radius: 8px;
   display: flex; align-items: center; justify-content: center;
 }
 .umbra-gs-header-content { flex: 1; min-width: 0; display: flex; flex-direction: column; }
@@ -497,16 +497,17 @@ button { font: inherit; color: inherit; }
   position: relative; flex: none; box-sizing: border-box;
   width: var(--gs-w); height: var(--gs-h); margin-right: 2px; padding: 4px;
   display: flex; align-items: center; gap: 4px;
-  background-color: rgba(255, 255, 255, 0.27); border: 1px solid var(--role); border-radius: 6px;
+  background-color: rgba(69, 69, 69, 0.27); border: 1px solid var(--role); border-radius: 6px;
   transition: border-color 500ms ease-out, background-color 500ms ease-out;
 }
 .umbra-gs-button.is-active { background-color: var(--role); }
 .umbra-gs-button:hover { border-color: var(--umbra-c-input-border-hover, #aaa); transition-duration: 50ms; }
 .umbra-gs-button-bg { position: absolute; inset: 2px 6px 2px 2px; border-radius: 4px; pointer-events: none; }
-.with-gradient.gradient-tb .umbra-gs-button-bg { background: linear-gradient(to bottom, var(--role), transparent); }
-.with-gradient.gradient-bt .umbra-gs-button-bg { background: linear-gradient(to top, var(--role), transparent); }
-.with-gradient.gradient-lr .umbra-gs-button-bg { background: linear-gradient(to right, var(--role), transparent); }
-.with-gradient.gradient-rl .umbra-gs-button-bg { background: linear-gradient(to left, var(--role), transparent); }
+.with-gradient .umbra-gs-button-bg { --fade-c: var(--role); }
+.with-gradient.gradient-tb .umbra-gs-button-bg { --fade-to: to bottom; }
+.with-gradient.gradient-bt .umbra-gs-button-bg { --fade-to: to top; }
+.with-gradient.gradient-lr .umbra-gs-button-bg { --fade-to: to right; }
+.with-gradient.gradient-rl .umbra-gs-button-bg { --fade-to: to left; }
 .umbra-gs-button-icon { position: relative; flex: none; display: flex; }
 .umbra-gs-button-content { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .umbra-gs-button-name { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 2px var(--gs-outline); }
@@ -598,13 +599,14 @@ button { font: inherit; color: inherit; }
   color: var(--umbra-c-widget-text, #ddd);
 }
 .umbra-weather-bg { position: absolute; inset: 0 3px; display: flex; flex-direction: column; pointer-events: none; }
+/* Classic alphas 0x9F and 0xB0 on the icon's dominant color, premultiplied like ThemeTokens.ToCss (O-41). */
 .umbra-weather-bg > .top {
   height: 42px; flex: none; border-radius: 5px 5px 0 0;
-  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--weather) 62%, transparent));
+  --fade-c: rgb(from var(--weather) calc(r * 0.624) calc(g * 0.624) calc(b * 0.624) / 0.624); --fade-to: to top;
 }
 .umbra-weather-bg > .bottom {
   flex: 1; border-radius: 0 0 5px 5px;
-  background: linear-gradient(to bottom, color-mix(in srgb, var(--weather) 69%, transparent), transparent);
+  --fade-c: rgb(from var(--weather) calc(r * 0.69) calc(g * 0.69) calc(b * 0.69) / 0.69); --fade-to: to bottom;
 }
 .umbra-weather-header { position: relative; display: flex; gap: 15px; padding: 15px; align-items: flex-start; }
 .umbra-weather-text { display: flex; flex-direction: column; min-width: 0; }
@@ -621,7 +623,7 @@ button { font: inherit; color: inherit; }
 .umbra-companion { width: 330px; display: flex; flex-direction: column; color: var(--umbra-c-widget-popup-menu-text, #ddd); }
 .umbra-companion-header {
   display: flex; gap: 15px; padding: 15px; align-items: center; margin: 4px; border-radius: 3px;
-  background: linear-gradient(to bottom, rgba(172, 209, 241, 0.5), rgba(172, 209, 241, 0));
+  --fade-c: rgba(86, 105, 121, 0.5); --fade-to: to bottom;
 }
 .umbra-companion-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
 .umbra-companion-name { font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 2px var(--umbra-c-widget-popup-menu-text-outline, #000); }
@@ -708,3 +710,25 @@ button { font: inherit; color: inherit; }
 .umbra-css-ref { margin: 0; font-size: 12px; display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; }
 .umbra-css-ref dt { font-family: "Cascadia Mono", Consolas, monospace; color: var(--umbra-text); white-space: nowrap; }
 .umbra-css-ref dd { margin: 0; color: var(--umbra-text-muted); }
+
+/* ---- Una fade gradients (O-41) ----
+ * Una's "color → transparent" gradients interpolate unpremultiplied (the color darkens towards black as it
+ * fades) and are blended premultiplied-as-straight, so at fraction s of the way to the color the screen shows
+ * c·a²·s³. A two-stop CSS gradient fades linearly and looks much brighter. These stops follow the classic
+ * curve: color c·s², alpha a·s, where --fade-c is already premultiplied once (ThemeTokens.ToCss).
+ * Set --fade-c and --fade-to (the direction the color fades towards: the transparent end). */
+.umbra-gs-bg > .top,
+.umbra-gs-bg > .bottom,
+.with-gradient .umbra-gs-button-bg,
+.umbra-weather-bg > .top,
+.umbra-weather-bg > .bottom,
+.umbra-companion-header {
+  background: linear-gradient(
+    var(--fade-to, to bottom),
+    var(--fade-c) 0%,
+    rgb(from var(--fade-c) calc(r * 0.5625) calc(g * 0.5625) calc(b * 0.5625) / calc(alpha * 0.75)) 25%,
+    rgb(from var(--fade-c) calc(r * 0.25) calc(g * 0.25) calc(b * 0.25) / calc(alpha * 0.5)) 50%,
+    rgb(from var(--fade-c) calc(r * 0.0625) calc(g * 0.0625) calc(b * 0.0625) / calc(alpha * 0.25)) 75%,
+    transparent 100%
+  );
+}
