@@ -27,7 +27,7 @@ const label = (el: Element) => `${el.getAttribute('aria-label') ?? ''} ${el.text
 
 /** Clickable elements, topmost layer last (dialogs come after the page in DOM order). */
 function clickables(): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>('button, [role="button"], [role="tab"], a, li, label, .umbra-clickable, [data-clickable]')].filter(
+  return [...document.querySelectorAll<HTMLElement>('button, [role="button"], [role="tab"], [role="option"], a, li, label, .umbra-select-option, .umbra-clickable, [data-clickable]')].filter(
     visible,
   );
 }

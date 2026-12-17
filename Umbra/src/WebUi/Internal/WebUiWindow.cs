@@ -41,7 +41,9 @@ internal sealed class WebUiWindow : IUmbraWebWindow
 
         // The user's theme file, now and whenever it is saved.
         PushUserTheme();
-        Theming.WebUiThemeKit.CssChanged += PushUserTheme;
+        PushWebTheme();
+        Theming.WebUiThemeKit.CssChanged   += PushUserTheme;
+        Theming.WebUiThemeKit.ThemeChanged += PushWebTheme;
         OnCommand(WebUiContracts.CommandClipboardSet, p => {
             ImGui.SetClipboardText(p.GetProperty("text").GetString() ?? string.Empty);
             return true;
@@ -104,11 +106,18 @@ internal sealed class WebUiWindow : IUmbraWebWindow
     private void PushUserTheme() =>
         SetState(WebUiContracts.ChannelUserTheme, new Dictionary<string, string> { ["css"] = Theming.WebUiThemeKit.Css }, WebUiJson.Default.DictionaryStringString);
 
+    private void PushWebTheme() =>
+        SetState(WebUiContracts.ChannelWebTheme, new Dictionary<string, string> {
+            ["id"]  = Theming.WebUiThemeKit.ThemeId,
+            ["css"] = Theming.WebUiThemeKit.ThemeCss,
+        }, WebUiJson.Default.DictionaryStringString);
+
     public void Dispose()
     {
         if (_disposed) return;
         _disposed    =  true;
-        Theming.WebUiThemeKit.CssChanged -= PushUserTheme;
+        Theming.WebUiThemeKit.CssChanged   -= PushUserTheme;
+        Theming.WebUiThemeKit.ThemeChanged -= PushWebTheme;
         _web.Closed -= OnClosed;
         Framework.DalamudFramework.Update -= OnUpdate;
         _web.Dispose();

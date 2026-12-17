@@ -17,7 +17,10 @@ namespace Umbra.WebUi.Theming;
 /// <list type="bullet">
 ///   <item><c>theme.css</c>: the user's styles for every WebUI window (toolbar, popups, settings), applied after the
 ///   built-in styles and reloaded on save.</item>
-///   <item><c>template/</c>: the built-in stylesheet and a commented template, rewritten on every start.</item>
+///   <item><c>themes/*.css</c>: the user's own themes; one of them, or a built-in theme, is picked on the appearance
+///   page (cvar <c>WebUi.Theme</c>) and applied before theme.css.</item>
+///   <item><c>template/</c>: the built-in stylesheet, the built-in themes and a commented template, rewritten on every
+///   start.</item>
 ///   <item><c>overview.html</c> + <c>overview-data.js</c>: every WebUI view on one page, viewable in a browser,
 ///   written by <see cref="ExportOverviewAsync"/>.</item>
 /// </list>
@@ -29,6 +32,20 @@ internal static class WebUiThemeKit
 
     public static string Folder    => Path.Combine(Framework.DalamudPlugin.ConfigDirectory.FullName, "WebUI");
     public static string ThemeFile => Path.Combine(Folder, "theme.css");
+    public static string ThemesDir => Path.Combine(Folder, "themes");
+
+    /// <summary>The built-in themes: Umbra/UI/public/themes/&lt;id&gt;.css, named by WebUi.Theme.&lt;id&gt;.</summary>
+    public static readonly string[] BuiltInThemes = ["midnight-glass", "paper-light"];
+
+    /// <summary>The picked theme ("builtin:midnight-glass", "user:my-theme" or "") and its CSS.</summary>
+    public static string ThemeId  { get; private set; } = "";
+    public static string ThemeCss { get; private set; } = "";
+
+    /// <summary>Raised on the framework thread after the picked theme or its file changed.</summary>
+    public static event Action? ThemeChanged;
+
+    /// <summary>Raised on the framework thread after a file in themes/ was added, removed or renamed.</summary>
+    public static event Action? ThemeListChanged;
     public static string Overview  => Path.Combine(Folder, "overview.html");
 
     /// <summary>The current theme.css (empty when missing, too large or unreadable).</summary>
@@ -47,6 +64,7 @@ internal static class WebUiThemeKit
 
         try {
             Directory.CreateDirectory(Folder);
+            Directory.CreateDirectory(ThemesDir);
             WriteTemplates();
             if (!File.Exists(ThemeFile)) File.WriteAllText(ThemeFile, StarterCss(), new UTF8Encoding(false));
         } catch (Exception e) {
@@ -54,10 +72,17 @@ internal static class WebUiThemeKit
         }
 
         Css = Read();
+        LoadTheme();
+        _themeFiles = UserThemeNames();
+        ConfigManager.CvarChanged += OnCvarChanged;
 
         try {
             _debounce = new Timer(_ => Framework.DalamudFramework.RunOnFrameworkThread(Reload), null, Timeout.Infinite, Timeout.Infinite);
-            _watcher  = new FileSystemWatcher(Folder, "theme.css") { NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName };
+            // theme.css and themes/*.css (template/ is only written at start, before this).
+            _watcher = new FileSystemWatcher(Folder, "*.css") {
+                NotifyFilter          = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.FileName,
+                IncludeSubdirectories = true,
+            };
             // Editors save in bursts (truncate, write, rename): wait for the last event.
             FileSystemEventHandler changed = (_, _) => _debounce?.Change(250, Timeout.Infinite);
             _watcher.Changed += changed;
@@ -76,34 +101,95 @@ internal static class WebUiThemeKit
         _watcher = null;
         _debounce?.Dispose();
         _debounce = null;
-        CssChanged = null;
+        ConfigManager.CvarChanged -= OnCvarChanged;
+        CssChanged       = null;
+        ThemeChanged     = null;
+        ThemeListChanged = null;
+    }
+
+    private static string[] _themeFiles = [];
+
+    private static void OnCvarChanged(string id)
+    {
+        if (id == "WebUi.Theme") LoadTheme(true);
     }
 
     /// <summary>Re-reads theme.css and tells the windows if it changed.</summary>
     public static void Reload()
     {
         string css = Read();
-        if (css == Css) return;
-        Css = css;
-        CssChanged?.Invoke();
+        if (css != Css) {
+            Css = css;
+            CssChanged?.Invoke();
+        }
+
+        LoadTheme(true);
+
+        string[] names = UserThemeNames();
+        if (!names.SequenceEqual(_themeFiles)) {
+            _themeFiles = names;
+            ThemeListChanged?.Invoke();
+        }
     }
 
-    private static string Read()
+    /// <summary>The names (file name without .css) of the CSS files in themes/, sorted.</summary>
+    public static string[] UserThemeNames()
     {
         try {
-            var file = new FileInfo(ThemeFile);
+            if (!Directory.Exists(ThemesDir)) return [];
+            return Directory.GetFiles(ThemesDir, "*.css")
+                .Select(Path.GetFileNameWithoutExtension)
+                .OfType<string>()
+                .Order(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+        } catch (IOException) {
+            return _themeFiles;
+        }
+    }
+
+    /// <summary>Reads the theme the cvar picks; raises <see cref="ThemeChanged"/> when the id or the CSS changed.</summary>
+    private static void LoadTheme(bool notify = false)
+    {
+        string id  = WebUiService.Theme ?? "";
+        string css = "";
+
+        if (id.StartsWith("builtin:", StringComparison.Ordinal) && BuiltInThemes.Contains(id[8..])) {
+            css = ReadFile(Path.Combine(_uiRoot, "themes", $"{id[8..]}.css"), "");
+        } else if (id.StartsWith("user:", StringComparison.Ordinal)) {
+            string name = id[5..];
+            // A file name only: no path separators or "..".
+            if (name.Length > 0 && name.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && !name.Contains("..")) {
+                css = ReadFile(Path.Combine(ThemesDir, $"{name}.css"), ThemeId == id ? ThemeCss : "");
+            }
+        } else {
+            id = "";
+        }
+
+        if (id == ThemeId && css == ThemeCss) return;
+        ThemeId  = id;
+        ThemeCss = css;
+        if (notify) ThemeChanged?.Invoke();
+    }
+
+    private static string Read() => ReadFile(ThemeFile, Css);
+
+    /// <summary>The file's text; "" when missing or too large, <paramref name="fallback"/> while it is locked.</summary>
+    private static string ReadFile(string path, string fallback)
+    {
+        try {
+            var file = new FileInfo(path);
             if (!file.Exists) return "";
             if (file.Length > MaxCssBytes) {
-                Logger.Warning($"[WebUI] theme.css is larger than {MaxCssBytes / 1024} KB and is ignored.");
+                Logger.Warning($"[WebUI] {file.Name} is larger than {MaxCssBytes / 1024} KB and is ignored.");
                 return "";
             }
 
             // The editor may still hold the file: share it.
-            using var stream = new FileStream(ThemeFile, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+            using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             using var reader = new StreamReader(stream, Encoding.UTF8);
             return reader.ReadToEnd();
         } catch (IOException) {
-            return Css; // Locked mid-save; the next change event reads it again.
+            return fallback; // Locked mid-save; the next change event reads it again.
         }
     }
 
@@ -115,6 +201,14 @@ internal static class WebUiThemeKit
 
         string template = Path.Combine(_uiRoot, "theme-template.css");
         if (File.Exists(template)) File.Copy(template, Path.Combine(dir, "theme-template.css"), true);
+
+        // The built-in themes, to copy into themes/ and change.
+        string builtIn = Path.Combine(_uiRoot, "themes");
+        if (Directory.Exists(builtIn)) {
+            string target = Path.Combine(dir, "themes");
+            Directory.CreateDirectory(target);
+            foreach (string css in Directory.GetFiles(builtIn, "*.css")) File.Copy(css, Path.Combine(target, Path.GetFileName(css)), true);
+        }
 
         StringBuilder sb = new();
         sb.AppendLine("/* Umbra WebUI built-in styles (read-only reference: this file is rewritten on every start).");
@@ -135,6 +229,9 @@ internal static class WebUiThemeKit
          * Umbra WebUI theme: styles for every WebUI window (toolbar, popups, settings).
          * Applied after the built-in styles and reloaded when this file is saved.
          *
+         *   themes/*.css                 your own themes: pick one on the Appearance page ("WebUI theme");
+         *                                this file still applies on top of it
+         *   template/themes/             the built-in themes, to copy into themes/ and change
          *   template/theme-template.css  every variable and class name, with examples
          *   template/umbra-base.css      the built-in styles (reference)
          *   overview.html                every view on one page; open it in a browser, edit this file, refresh
@@ -181,6 +278,18 @@ internal static class WebUiThemeKit
         JsonObject palettes = [];
         foreach (string name in UmbraColors.GetColorProfileNames()) palettes[name] = ToNode(ThemeTokens.SnapshotOf(name));
 
+        // Every WebUI theme, read now: the page switches between them (user themes as they are on disk).
+        JsonObject webThemes = [];
+        foreach (string id in BuiltInThemes) {
+            webThemes[$"builtin:{id}"] = new JsonObject {
+                ["name"] = I18N.Translate($"WebUi.Theme.{id}"),
+                ["css"]  = ReadFile(Path.Combine(_uiRoot, "themes", $"{id}.css"), ""),
+            };
+        }
+        foreach (string name in UserThemeNames()) {
+            webThemes[$"user:{name}"] = new JsonObject { ["name"] = name, ["css"] = ReadFile(Path.Combine(ThemesDir, $"{name}.css"), "") };
+        }
+
         JsonObject popups = [];
         int        n      = 0;
         foreach (ToolbarWidget widget in Framework.Service<WidgetManager>().GetWidgetInstances()) {
@@ -219,6 +328,8 @@ internal static class WebUiThemeKit
             ["current"]  = UmbraColors.GetCurrentProfileName(),
             ["follow"]   = WebUiService.FollowColorTheme,
             ["palettes"] = palettes,
+            ["webThemes"] = webThemes,
+            ["webTheme"] = ThemeId,
             ["toolbar"]  = toolbar,
             ["popups"]   = popups,
             ["settings"] = settings,

@@ -5,6 +5,9 @@ export interface OverviewData {
   current: string;
   follow: boolean;
   palettes: Record<string, Record<string, string>>;
+  /** WebUI themes: id ("builtin:paper-light", "user:mine") → name and CSS; webTheme is the picked one ("" = none). */
+  webThemes?: Record<string, { name: string; css: string }>;
+  webTheme?: string;
   toolbar: Record<string, unknown>;
   popups: Record<string, { title: string; channel: unknown }>;
   settings: Record<string, unknown>;
@@ -26,10 +29,11 @@ export interface FrameParams {
   view: 'toolbar' | 'popup' | 'settings';
   sample: string;
   palette: string;
+  theme: string;
 }
 
 export function frameUrl(p: FrameParams): string {
-  const q = new URLSearchParams({ view: p.view, sample: p.sample, palette: p.palette });
+  const q = new URLSearchParams({ view: p.view, sample: p.sample, palette: p.palette, theme: p.theme });
   const route = p.view === 'popup' ? 'popup' : p.view === 'toolbar' ? 'toolbar' : 'settings';
   return `${location.pathname.split('/').pop() || 'overview.html'}?${q}#/${route}`;
 }

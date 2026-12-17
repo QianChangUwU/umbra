@@ -48,7 +48,10 @@ internal sealed class AppearanceFormSource : IFormSource
         UmbraColors.OnColorProfileAdded   += OnProfileEvent;
         UmbraColors.OnColorProfileRemoved += OnProfileEvent;
         UmbraColors.OnColorProfileChanged += OnProfileEvent;
+        Theming.WebUiThemeKit.ThemeListChanged += OnThemeList;
     }
+
+    private void OnThemeList() => Changed?.Invoke();
 
     public void Dispose()
     {
@@ -56,6 +59,7 @@ internal sealed class AppearanceFormSource : IFormSource
         UmbraColors.OnColorProfileAdded   -= OnProfileEvent;
         UmbraColors.OnColorProfileRemoved -= OnProfileEvent;
         UmbraColors.OnColorProfileChanged -= OnProfileEvent;
+        Theming.WebUiThemeKit.ThemeListChanged -= OnThemeList;
     }
 
     private void OnCvarChanged(string _) => Changed?.Invoke();
@@ -72,7 +76,7 @@ internal sealed class AppearanceFormSource : IFormSource
             .ToList();
 
         return new(Id, [
-            new FormGroup("appearance", null, [BuildMainPage(), BuildFontsPage()]),
+            new FormGroup("appearance", null, [BuildMainPage(), BuildWebThemePage(), BuildFontsPage()]),
             new FormGroup("themes", I18N.Translate("Settings.AppearanceModule.InstalledThemes"), themes),
             new FormGroup("manage", I18N.Translate("Settings.AppearanceModule.CreateOrImport"), [BuildManagePage()]),
         ]);
@@ -93,6 +97,32 @@ internal sealed class AppearanceFormSource : IFormSource
         }).ToList();
 
         return new("main", I18N.Translate("Settings.AppearanceModule.MainAppearance"), fields);
+    }
+
+    /// <summary>The WebUI theme: none, a built-in one or a CSS file from WebUI/themes (see WebUiThemeKit).</summary>
+    private static FormPage BuildWebThemePage()
+    {
+        string current = WebUiService.Theme ?? "";
+
+        List<FormOption> options = [new("", I18N.Translate("WebUi.Theme.None"))];
+        foreach (string id in Theming.WebUiThemeKit.BuiltInThemes) {
+            options.Add(new($"builtin:{id}", I18N.Translate($"WebUi.Theme.{id}")));
+        }
+        foreach (string name in Theming.WebUiThemeKit.UserThemeNames()) {
+            options.Add(new($"user:{name}", name));
+        }
+        // A picked file that is gone stays listed, so the select still shows what is set.
+        if (current != "" && options.All(o => o.Value != current)) {
+            options.Add(new(current, I18N.Translate("WebUi.Theme.Missing", current.Split(':').Last())));
+        }
+
+        return new("webtheme", I18N.Translate("WebUi.Theme.Page"), [
+            new("cvar:WebUi.Theme", FormFieldKind.Select, I18N.Translate("WebUi.Theme.Name"),
+                I18N.Translate("WebUi.Theme.Description"), current, current == "", Options: options),
+            new("webtheme:folder", FormFieldKind.Action, I18N.Translate("WebUi.Theme.Folder.Name"),
+                I18N.Translate("WebUi.Theme.Folder.Description"), null, true,
+                Actions: [new("open", I18N.Translate("WebUi.Theme.Folder.Open"))]),
+        ]);
     }
 
     private static FormPage BuildFontsPage()
@@ -234,6 +264,11 @@ internal sealed class AppearanceFormSource : IFormSource
             case ("import", "import"):
                 Import();
                 return true;
+
+            case ("webtheme:folder", "open"):
+                System.IO.Directory.CreateDirectory(Theming.WebUiThemeKit.ThemesDir);
+                Dalamud.Utility.Util.OpenLink(Theming.WebUiThemeKit.ThemesDir);
+                return true;
         }
 
         if (!fieldId.StartsWith("theme:")) return false;
@@ -285,6 +320,7 @@ internal sealed class AppearanceFormSource : IFormSource
         object? converted = cvar.Default switch {
             bool when value.ValueKind is JsonValueKind.True or JsonValueKind.False => value.GetBoolean(),
             float when value.ValueKind == JsonValueKind.Number && value.TryGetDouble(out double f) => (float)Math.Clamp(f, -10, 10),
+            _ when id == "WebUi.Theme" && value.ValueKind == JsonValueKind.String => value.GetString(),
             _ when id.EndsWith(".Name") && value.ValueKind == JsonValueKind.String
                 && Framework.Service<UmbraFonts>().GetFontFamilies().Contains(value.GetString()!) => value.GetString(),
             _ => null,

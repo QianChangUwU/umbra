@@ -12,6 +12,7 @@ internal static class WebUiContracts
 
     /// <summary>The user's WebUI theme file (pluginConfigs/Umbra/WebUI/theme.css) as { css }, to every window.</summary>
     public const string ChannelUserTheme = "umbra.userTheme";
+    public const string ChannelWebTheme  = "umbra.webTheme";
 
     /// <summary>Settings window: the theme folder, { folder, themeFile, overview } (overview: last export or "").</summary>
     public const string ChannelThemeKit = "theme.kit";

@@ -14,7 +14,13 @@ if (view && data) {
   const tokens = palette === OWN_PALETTE ? { '@theme': 'webui' } : (data.palettes[palette] ?? {});
   const sample = params.get('sample') ?? '';
 
-  const channels: Record<string, unknown> = { 'umbra.theme': tokens };
+  const themeId = params.get('theme') ?? data.webTheme ?? '';
+  const webTheme = data.webThemes?.[themeId];
+
+  const channels: Record<string, unknown> = {
+    'umbra.theme': tokens,
+    'umbra.webTheme': webTheme ? { id: themeId, css: webTheme.css } : { id: '', css: '' },
+  };
   let pad = { x: 0, y: 0 };
   if (view === 'toolbar') Object.assign(channels, data.toolbar);
   if (view === 'settings') Object.assign(channels, data.settings);

@@ -13,6 +13,7 @@ export function Gallery() {
   const data = overview();
   const [palette, setPalette] = useState(() => (data ? (data.follow ? data.current : OWN_PALETTE) : OWN_PALETTE));
   const [backdrop, setBackdrop] = useState<string>('scene');
+  const [theme, setTheme] = useState(() => data?.webTheme ?? '');
 
   if (!data) {
     return (
@@ -24,7 +25,7 @@ export function Gallery() {
   }
 
   const popups = Object.entries(data.popups);
-  const frame = (p: Omit<FrameParams, 'palette'>) => frameUrl({ ...p, palette });
+  const frame = (p: Omit<FrameParams, 'palette' | 'theme'>) => frameUrl({ ...p, palette, theme });
 
   return (
     <div className={`ov-gallery ov-backdrop-${backdrop}`}>
@@ -46,6 +47,18 @@ export function Gallery() {
               </option>
             ))}
             <option value={OWN_PALETTE}>不跟随：WebUI 默认配色</option>
+          </select>
+        </label>
+        <label>
+          WebUI 主题
+          <select value={theme} onChange={e => setTheme(e.target.value)}>
+            <option value="">无</option>
+            {Object.entries(data.webThemes ?? {}).map(([id, t]) => (
+              <option key={id} value={id}>
+                {t.name}
+                {id === data.webTheme ? '（当前）' : ''}
+              </option>
+            ))}
           </select>
         </label>
         <label>

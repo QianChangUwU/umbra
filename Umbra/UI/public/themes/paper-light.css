@@ -1,0 +1,66 @@
+/*
+ * 纸白 Paper Light
+ * 浅色、扁平、无描边文字。设置窗口、弹出层、工具栏统一成浅色。
+ * 内置主题：在 设置 → 外观 → 新版界面主题 里选择“纸白”。
+ * 想改它：把本文件复制到 pluginConfigs/Umbra/WebUI/themes/，改个文件名再编辑，然后在同一处选中它。
+ */
+:root {
+  --umbra-radius: 10px;
+  --umbra-shadow: rgba(30, 40, 60, 0.18);
+
+  --umbra-c-window-background: rgb(246, 246, 243);
+  --umbra-c-window-background-light: rgb(255, 255, 255);
+  --umbra-c-window-border: rgb(214, 214, 208);
+  --umbra-c-window-accent-color: rgb(46, 110, 220);
+  --umbra-c-on-accent: rgb(255, 255, 255);
+  --umbra-c-window-text: rgb(38, 40, 46);
+  --umbra-c-window-text-muted: rgba(80, 84, 96, 0.8);
+  --umbra-c-window-text-light: rgb(10, 12, 16);
+  --umbra-c-window-titlebar-gradient1: rgb(255, 255, 255);
+  --umbra-c-window-titlebar-gradient2: rgb(240, 240, 236);
+  --umbra-c-window-titlebar-text: rgb(30, 32, 38);
+  --umbra-c-window-titlebar-border: rgb(220, 220, 214);
+  --umbra-c-window-titlebar-close-button-x: rgb(90, 94, 104);
+  --umbra-c-window-scrollbar-thumb: rgb(200, 200, 194);
+  --umbra-c-window-scrollbar-thumb-hover: rgb(160, 160, 154);
+
+  --umbra-c-input-background: rgb(255, 255, 255);
+  --umbra-c-input-background-hover: rgb(250, 250, 248);
+  --umbra-c-input-border: rgb(206, 206, 200);
+  --umbra-c-input-border-hover: rgb(150, 150, 144);
+  --umbra-c-input-text: rgb(38, 40, 46);
+
+  --umbra-c-widget-popup-background: rgb(250, 250, 248);
+  --umbra-c-widget-popup-background-gradient1: rgb(255, 255, 255);
+  --umbra-c-widget-popup-background-gradient2: rgb(244, 244, 240);
+  --umbra-c-widget-popup-border: rgb(210, 210, 204);
+  --umbra-c-widget-popup-menu-background-hover: rgba(46, 110, 220, 0.12);
+  --umbra-c-widget-popup-menu-text: rgb(38, 40, 46);
+  --umbra-c-widget-popup-menu-text-hover: rgb(10, 12, 16);
+  --umbra-c-widget-popup-menu-text-muted: rgb(110, 114, 124);
+  --umbra-c-widget-popup-menu-text-disabled: rgb(170, 172, 178);
+  --umbra-c-widget-popup-menu-text-outline: transparent;
+  --umbra-c-widget-popup-menu-text-outline-hover: transparent;
+  --umbra-c-widget-popup-menu-text-outline-disabled: transparent;
+
+  --umbra-c-toolbar-background1: rgba(250, 250, 248, 0.94);
+  --umbra-c-toolbar-background2: rgba(238, 238, 234, 0.94);
+  --umbra-c-toolbar-border: rgb(206, 206, 200);
+  --umbra-c-widget-background: rgb(255, 255, 255);
+  --umbra-c-widget-border: rgb(222, 222, 216);
+  --umbra-c-widget-background-hover: rgb(232, 240, 252);
+  --umbra-c-widget-border-hover: rgb(150, 180, 230);
+  --umbra-c-widget-text: rgb(40, 42, 48);
+  --umbra-c-widget-text-muted: rgb(110, 114, 124);
+  --umbra-c-widget-text-outline: transparent;
+}
+
+/* 浅底上不要黑色描边；带自定颜色的文字（如“[月卡]”）保持原色。 */
+.umbra-live-root .una-text { text-shadow: none !important; }
+.umbra-live-root .ui-widget-standard .una-text { color: rgb(40, 42, 48); }
+/* 自定颜色的文字（黄色的“[月卡]”等）和游戏字形图标本来是给深色底设计的：在浅底上加一圈深色描边。 */
+.umbra-live-root .una-text > span[style*="--text"] { text-shadow: -1px 0 rgba(0, 0, 0, 0.75), 1px 0 rgba(0, 0, 0, 0.75), 0 -1px rgba(0, 0, 0, 0.75), 0 1px rgba(0, 0, 0, 0.75); }
+.umbra-live-root .una-glyph { filter: drop-shadow(0 0 1px rgba(0, 0, 0, 0.9)) drop-shadow(0 0 1px rgba(0, 0, 0, 0.6)); }
+.umbra-popup-box.has-shadow { box-shadow: 0 8px 24px rgba(30, 40, 60, 0.2); }
+.toolbar.shadow > .bg { box-shadow: 0 2px 12px rgba(30, 40, 60, 0.18); }
+.umbra-settings-tab.is-active { color: rgb(46, 110, 220); }

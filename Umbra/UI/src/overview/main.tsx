@@ -2,7 +2,7 @@ import { data, view } from './boot';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '../App';
-import { installTheme } from '../lib/theme';
+import { installTheme, installWebTheme } from '../lib/theme';
 import { Gallery } from './Gallery';
 import '../styles/umbra.css';
 import './overview.css';
@@ -23,6 +23,8 @@ if (!view || !data) {
   );
 } else {
   installTheme();
+  // The picked WebUI theme goes before theme.css, which the page links at the end of <body>.
+  installWebTheme();
   document.documentElement.classList.add('ov-frame', `ov-frame-${view}`);
 
   root.render(
