@@ -3,6 +3,7 @@ import { Channels, openClassicSettings, type SettingsTabsState } from '../bridge
 import { WindowShell } from '../components/WindowShell';
 import { FormView } from '../forms/FormView';
 import { ToolbarView } from './ToolbarView';
+import { ToolbarCssView } from './ToolbarCssView';
 import { useDalamudChannel } from '../lib/dalamud-webview/react';
 import logo from '../../../images/logo.png';
 
@@ -39,6 +40,7 @@ export function SettingsView() {
         </nav>
         <main className="umbra-settings-content">
           {active?.view === 'toolbar' && <ToolbarView />}
+          {active?.view === 'toolbar-css' && <ToolbarCssView />}
           {active?.form && <FormView key={active.form} formId={active.form} />}
           {active && !active.form && !active.view && (
             <div className="umbra-placeholder">

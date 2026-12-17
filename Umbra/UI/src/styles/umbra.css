@@ -658,3 +658,53 @@ button { font: inherit; color: inherit; }
   background: var(--umbra-c-toolbar-background1, #1e1e1e);
 }
 .umbra-companion-action { padding: 4px 10px; font-size: 13px; }
+
+/* ---- Toolbar style tab (views/ToolbarCssView.tsx) */
+
+.umbra-css { display: flex; gap: 14px; height: 100%; min-height: 0; padding: 12px 14px; box-sizing: border-box; }
+.umbra-css-main { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
+.umbra-css-main .umbra-form-page-description { margin: 0; }
+.umbra-css-editor {
+  flex: 1;
+  min-height: 240px;
+  resize: none;
+  padding: 10px 12px;
+  border: 1px solid var(--umbra-input-border, var(--umbra-border));
+  border-radius: 6px;
+  background: var(--umbra-input-bg, var(--umbra-bg-raised));
+  color: var(--umbra-text);
+  font-family: "Cascadia Mono", Consolas, "Microsoft YaHei UI", monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+.umbra-css-editor:focus { outline: none; border-color: var(--umbra-accent); }
+.umbra-css-footer { display: flex; align-items: center; gap: 8px; }
+.umbra-css-status { color: var(--umbra-text-muted); font-size: 12px; }
+.umbra-css-status.is-error { color: color-mix(in srgb, var(--umbra-danger) 75%, white); }
+
+.umbra-css-side { width: 260px; flex-shrink: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+.umbra-css-side h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; }
+.umbra-css-side .umbra-muted { margin: 0 0 6px; font-size: 12px; }
+.umbra-css-side section > .umbra-css-chip { margin: 0 6px 6px 0; }
+.umbra-css-target { display: flex; gap: 6px; margin-bottom: 6px; }
+.umbra-css-chip {
+  padding: 3px 9px;
+  border: 1px solid var(--umbra-border);
+  border-radius: 12px;
+  background: var(--umbra-bg-raised);
+  color: var(--umbra-text);
+  font-size: 12px;
+  cursor: pointer;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.umbra-css-chip:hover { border-color: var(--umbra-accent); }
+.umbra-css-chip.is-type { color: var(--umbra-text-muted); font-family: "Cascadia Mono", Consolas, monospace; flex-shrink: 0; }
+.umbra-css-ref { margin: 0; font-size: 12px; display: grid; grid-template-columns: auto 1fr; gap: 3px 8px; }
+.umbra-css-ref dt { font-family: "Cascadia Mono", Consolas, monospace; color: var(--umbra-text); white-space: nowrap; }
+.umbra-css-ref dd { margin: 0; color: var(--umbra-text-muted); }

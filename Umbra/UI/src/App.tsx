@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { SettingsView } from './views/SettingsView';
 import { WidgetEditorView } from './views/WidgetEditorView';
 import { PopupView } from './views/PopupView';
-import { ToolbarView } from './views/ToolbarView';
+import { LiveToolbarView } from './views/LiveToolbarView';
 
 /** Every Umbra WebUI window loads this one build; the hash says which view it shows. */
 function useRoute(): string {
@@ -27,7 +27,7 @@ export function App() {
     case 'popup':
       return <PopupView />;
     case 'toolbar':
-      return <ToolbarView />;
+      return <LiveToolbarView />;
     default:
       return <div className="umbra-empty">Unknown view: {route || '(none)'}</div>;
   }

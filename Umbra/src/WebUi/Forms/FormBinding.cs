@@ -13,6 +13,17 @@ internal sealed class FormBinding : IDisposable
     private readonly string          _channel;
 
     private bool _dirty = true;
+    private bool _sent;
+
+    /// <summary>
+    /// Publishes if anything changed since the last push (or nothing was pushed yet). Opening the window calls this
+    /// instead of <see cref="Flush"/>: the sources report their changes, and the channel keeps the last value
+    /// for the page, so rebuilding every form on every open only costs time (O-38).
+    /// </summary>
+    public void FlushIfChanged()
+    {
+        if (_dirty || !_sent) Flush();
+    }
 
     public string FormId => _source.Id;
 
@@ -58,6 +69,7 @@ internal sealed class FormBinding : IDisposable
     public void Flush()
     {
         _dirty = false;
+        _sent  = true;
         _window.SetState(_channel, _source.Build(), WebUiJson.Default.FormState);
     }
 

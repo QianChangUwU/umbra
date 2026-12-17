@@ -1,7 +1,10 @@
 using System.Reflection;
 using System.Text.Json;
+using Umbra.AuxBar;
+using Umbra.WebUi.Bars;
 using Umbra.WebUi.Forms;
 using Umbra.WebUi.Toolbar;
+using Umbra.Widgets.System;
 using Umbra.Windows;
 using Umbra.Windows.Settings;
 using Umbra.Windows.Settings.Modules;
@@ -27,17 +30,75 @@ internal sealed class WebUiSettingsController(IWebUiHost host) : IDisposable
 
     private ToolbarBinding? _toolbar;
 
-    private IUmbraWebWindow? _window;
+    private IUmbraWebWindow?            _window;
+    private List<SettingsWindowModule>? _modules;
     private int              _focusSeq;
 
     /// <param name="tab">Optional tab to show: a module id, a 1-based index, or part of the tab name.</param>
     public void Open(string? tab = null)
     {
+        long t = System.Diagnostics.Stopwatch.GetTimestamp();
+        List<string> parts = [];
+        void Lap(string what)
+        {
+            long now = System.Diagnostics.Stopwatch.GetTimestamp();
+            parts.Add($"{what} {(now - t) * 1000.0 / System.Diagnostics.Stopwatch.Frequency:0.00}");
+            t = now;
+        }
+
         _window ??= CreateWindow();
+        Lap("window");
         PublishTabs(tab);
-        foreach (var form in _forms.Values) form.Flush();
+        Lap("tabs");
+        foreach (var (type, form) in _forms) {
+            form.FlushIfChanged();
+            Lap(type.Name.Replace("SettingsWindow", "").Replace("FormSource", "").Replace("Module", ""));
+        }
         _toolbar?.Flush();
+        Lap("toolbar");
+        PushToolbarCss();
+        Lap("css");
         _window.Show();
+        Lap("show");
+        LastOpenBreakdown = string.Join(", ", parts);
+    }
+
+    /// <summary>Development: what the last <see cref="Open"/> spent, step by step (ms), for the open message.</summary>
+    internal static string LastOpenBreakdown { get; private set; } = "";
+
+    /// <summary>WebUI-only tab after "Appearance": the toolbar's custom CSS (P4c).</summary>
+    private const string ToolbarCssTabId = "toolbar-css";
+
+    /// <summary>The CSS and the bars and widgets the editor offers selectors for.</summary>
+    private void PushToolbarCss()
+    {
+        if (_window is null) return;
+
+        List<CssTarget> bars = [new("main", null, I18N.Translate("Settings.WidgetsModule.MainToolbar"))];
+        foreach (AuxBarConfig aux in Framework.Service<AuxBarManager>().All) bars.Add(new(aux.Id, null, aux.Name));
+
+        List<CssTarget> widgets = Framework.Service<WidgetManager>().GetWidgetInstances()
+            .Select(w => new CssTarget(w.Id, w.Info.Id, w.GetInstanceName()))
+            .ToList();
+
+        _window.SetState(
+            WebUiContracts.ChannelToolbarCss,
+            new ToolbarCssState(WebUiService.ToolbarCss ?? "", bars, widgets, WebUiService.ToolbarEnabled),
+            WebUiJson.Default.ToolbarCssState
+        );
+    }
+
+    private void OnCvarChanged(string name)
+    {
+        if (name is "WebUi.Toolbar.Css" or "WebUi.Toolbar" && _window is { IsOpen: true }) PushToolbarCss();
+    }
+
+    private object? SetToolbarCss(JsonElement p)
+    {
+        string css = p.TryGetProperty("css", out var c) && c.ValueKind == JsonValueKind.String ? c.GetString() ?? "" : "";
+        if (css.Length > WebUiService.ToolbarCssMaxLength) return false;
+        ConfigManager.Set("WebUi.Toolbar.Css", css);
+        return true;
     }
 
     public void Close() => _window?.Hide();
@@ -73,6 +134,12 @@ internal sealed class WebUiSettingsController(IWebUiHost host) : IDisposable
         _toolbar = new ToolbarBinding(window, auxForm.FormId, profilesForm.FormId);
 
         window.OnCommand(WebUiContracts.CommandSettingsOpenClassic, OpenClassic);
+        window.OnCommand(WebUiContracts.CommandToolbarCssSet, SetToolbarCss);
+        window.OnCommand(WebUiContracts.CommandToolbarCssRefresh, _ => {
+            PushToolbarCss();
+            return null;
+        });
+        ConfigManager.CvarChanged += OnCvarChanged;
         window.OnCommand(WebUiContracts.CommandFormSet,   p => FindForm(p)?.Set(p.GetProperty("field").GetString()!, p.GetProperty("value")) ?? false);
         window.OnCommand(WebUiContracts.CommandFormReset, p => FindForm(p)?.Reset(p.GetProperty("field").GetString()!) ?? false);
         window.OnCommand(WebUiContracts.CommandFormAction, p => FindForm(p)?.Invoke(
@@ -91,24 +158,32 @@ internal sealed class WebUiSettingsController(IWebUiHost host) : IDisposable
     private void PublishTabs(string? tab)
     {
         var version = Assembly.GetExecutingAssembly().GetName().Version;
-        var modules = SettingsWindow.DiscoverModules();
+        // Discovery scans the assemblies and constructs every classic module (which builds its Una nodes): once is
+        // enough, the modules only give the tab ids and names here (O-38).
+        var modules = _modules ??= SettingsWindow.DiscoverModules();
+
+        List<SettingsTab> tabs = [];
+        foreach (var m in modules) {
+            tabs.Add(new(
+                m.Id,
+                m.Name,
+                _forms.TryGetValue(m.GetType(), out var form) ? form.FormId : null,
+                m is SettingsWindowToolbarWidgetsModule ? "toolbar" : null
+            ));
+            if (m is SettingsWindowAppearanceModule) tabs.Add(new(ToolbarCssTabId, I18N.Translate("Settings.ToolbarCss.Name"), null, ToolbarCssTabId));
+        }
 
         string? focus = string.IsNullOrWhiteSpace(tab) ? null : (
-            modules.FirstOrDefault(m => m.Id == tab)
-            ?? (int.TryParse(tab, out int i) && i >= 1 && i <= modules.Count ? modules[i - 1] : null)
-            ?? modules.FirstOrDefault(m => m.Name.Contains(tab.Trim(), StringComparison.OrdinalIgnoreCase))
+            tabs.FirstOrDefault(t => t.Id == tab)
+            ?? (int.TryParse(tab, out int i) && i >= 1 && i <= tabs.Count ? tabs[i - 1] : null)
+            ?? tabs.FirstOrDefault(t => t.Name.Contains(tab.Trim(), StringComparison.OrdinalIgnoreCase))
         )?.Id;
 
         _window!.SetState(
             WebUiContracts.ChannelSettingsTabs,
             new SettingsTabsState(
                 version is null ? "Umbra" : $"Umbra v{version.ToString(3)}",
-                modules.Select(m => new SettingsTab(
-                    m.Id,
-                    m.Name,
-                    _forms.TryGetValue(m.GetType(), out var form) ? form.FormId : null,
-                    m is SettingsWindowToolbarWidgetsModule ? "toolbar" : null
-                )).ToList(),
+                tabs,
                 focus is null ? null : new SettingsTabFocus(focus, ++_focusSeq)
             ),
             WebUiJson.Default.SettingsTabsState
@@ -130,6 +205,7 @@ internal sealed class WebUiSettingsController(IWebUiHost host) : IDisposable
 
     public void Dispose()
     {
+        ConfigManager.CvarChanged -= OnCvarChanged;
         _toolbar?.Dispose();
         _toolbar = null;
         foreach (var form in _forms.Values) form.Dispose();

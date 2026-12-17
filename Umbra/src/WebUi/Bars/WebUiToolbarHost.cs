@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -50,7 +51,19 @@ internal sealed class WebUiToolbarHost : IDisposable
 
         _window.OnCommand(WebUiContracts.CommandToolbarInput, OnInput);
         _window.OnCommand(WebUiContracts.CommandToolbarRects, OnRects);
+
+        PushCss();
+        ConfigManager.CvarChanged += OnCvarChanged;
     }
+
+    private void OnCvarChanged(string name)
+    {
+        if (name == "WebUi.Toolbar.Css") PushCss();
+    }
+
+    /// <summary>The user's CSS, on its own channel: sent once and on change, never with the 100 ms snapshots.</summary>
+    private void PushCss() =>
+        _window.SetState(WebUiContracts.ChannelToolbarCss, new ToolbarCssState(WebUiService.ToolbarCss ?? ""), WebUiJson.Default.ToolbarCssState);
 
     private bool _visible = true;
 
@@ -97,6 +110,7 @@ internal sealed class WebUiToolbarHost : IDisposable
 
     public void Dispose()
     {
+        ConfigManager.CvarChanged -= OnCvarChanged;
         _window.Dispose();
         WidgetRects.Clear();
         BarRects.Clear();
@@ -122,6 +136,8 @@ internal sealed class WebUiToolbarHost : IDisposable
         if (now - _lastBuildAt < RebuildMs) return;
         _lastBuildAt = now;
 
+        long t0 = ToolbarProbe.Active ? Stopwatch.GetTimestamp() : 0;
+
         var widgets = Framework.Service<WidgetManager>().GetWidgetInstances();
         Dictionary<Node, ToolbarWidget> byNode = new(widgets.Count);
         Dictionary<string, ToolbarWidget> byId = new(widgets.Count);
@@ -136,16 +152,31 @@ internal sealed class WebUiToolbarHost : IDisposable
         LiveToolbar content = new(
             Node.ScaleFactor,
             toolbar.BuildWebUiBar(byNode, near, _hidden),
-            null,
             Fonts(),
             toolbar.BuildWebUiAuxBars(byNode, _hidden)
         );
 
+        long t1 = t0 == 0 ? 0 : Stopwatch.GetTimestamp();
         string json = JsonSerializer.Serialize(content, WebUiJson.Default.LiveToolbar);
+        if (t0 != 0) ToolbarProbe.Rebuild(t1 - t0, Stopwatch.GetTimestamp() - t1);
         if (json == _lastJson) return;
 
+        string? what = t0 != 0 && _lastJson is not null ? WhatChanged(_lastJson, json) : null;
+        long    t2   = t0 == 0 ? 0 : Stopwatch.GetTimestamp();
         _lastJson = json;
         _window.SetState(WebUiContracts.ChannelLiveToolbar, content, WebUiJson.Default.LiveToolbar);
+        if (t0 != 0) ToolbarProbe.Push(Stopwatch.GetTimestamp() - t2, json.Length, what);
+    }
+
+    /// <summary>Development (probe): the widget type around the first difference between two snapshots.</summary>
+    private static string WhatChanged(string a, string b)
+    {
+        int i = 0, n = Math.Min(a.Length, b.Length);
+        while (i < n && a[i] == b[i]) i++;
+        int at = b.LastIndexOf("\"type\":\"", i, StringComparison.Ordinal);
+        if (at < 0) return "(bar)";
+        int start = at + 8, end = b.IndexOf('"', start);
+        return end > start ? b[start..end] : "(bar)";
     }
 
     private static readonly FontId[] FontSlots = [FontId.Default, FontId.Monospace, FontId.Emphasis];

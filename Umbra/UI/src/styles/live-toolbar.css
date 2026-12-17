@@ -1,5 +1,5 @@
 /*
- * The live toolbar (views/ToolbarView.tsx). Ports of the Una stylesheets in Umbra/udt/umbra: toolbar.xml,
+ * The live toolbar (views/LiveToolbarView.tsx). Ports of the Una stylesheets in Umbra/udt/umbra: toolbar.xml,
  * widgets/_standard.xml, widgets/dtr_bar.xml, widgets/clock.xml. Class names are Una's, so user CSS can target
  * the same structure: .toolbar > .section > [data-widget="Clock"] > .wrapper > .body ...
  */

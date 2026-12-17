@@ -8,6 +8,7 @@ export const Channels = {
   toolbar: 'toolbar.widgets',
   popup: 'popup.content',
   liveToolbar: 'toolbar.live',
+  toolbarCss: 'toolbar.css',
 } as const;
 
 export const formChannel = (formId: string) => `form.${formId}`;
@@ -23,6 +24,8 @@ export const Commands = {
   popupValue: 'popup.value',
   toolbarInput: 'toolbar.live.input',
   toolbarRects: 'toolbar.live.rects',
+  toolbarCssSet: 'toolbar.css.set',
+  toolbarCssRefresh: 'toolbar.css.refresh',
   formSet: 'form.set',
   formReset: 'form.reset',
   formRefresh: 'form.refresh',
@@ -317,10 +320,31 @@ export const barAction = (action: 'create' | 'delete' | 'profiles', bar?: string
 
 // ---------------------------------------------------------------- live toolbar (P4), see Umbra/src/WebUi/Bars
 
+/** The user's toolbar CSS (WebUi.Toolbar.Css); the settings window also gets the bars and widgets. */
+export interface ToolbarCssState {
+  css: string;
+  bars?: CssTarget[] | null;
+  widgets?: CssTarget[] | null;
+  /** Settings window: the WebUI toolbar is on. */
+  live?: boolean | null;
+}
+
+export interface CssTarget {
+  id: string;
+  /** Widget type id ("Clock"); absent for bars. */
+  type?: string | null;
+  name: string;
+}
+
+/** Stores the user's toolbar CSS; false when it is too long (64 KB). */
+export const setToolbarCss = (css: string) => invoke<boolean>(Commands.toolbarCssSet, { css });
+
+/** Asks for the CSS state again: the widget list may have changed since the settings window opened. */
+export const refreshToolbarCss = () => invoke<null>(Commands.toolbarCssRefresh, {});
+
 export interface LiveToolbar {
   scale: number;
   main?: LiveBar | null;
-  css?: string | null;
   fonts?: LiveFont[] | null;
   aux?: LiveAuxBar[] | null;
 }

@@ -1,356 +1,400 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import {
+  barAction,
   Channels,
-  Resources,
-  reportToolbarRects,
-  sendToolbarInput,
-  type LiveAuxBar,
-  type LiveBar,
-  type LiveFont,
-  type LiveInput,
-  type LiveNode,
-  type LiveRun,
-  type LiveToolbar,
-  type LiveWidget,
+  columnAction,
+  moveWidget,
+  widgetAction,
+  type ToolbarBar,
+  type ToolbarColumn,
+  type ToolbarState,
+  type ToolbarText,
+  type ToolbarWidgetItem,
 } from '../bridge';
+import { prefetchWidgets, WidgetBrowserDialog } from './WidgetBrowser';
+import { FormView } from '../forms/FormView';
+import { FormDialog } from '../forms/FormDialog';
 import { useDalamudChannel } from '../lib/dalamud-webview/react';
-import '../styles/live-toolbar.css';
+
+/** A pending drop: the widget goes to `location` at `index` (counted without the widget itself). */
+interface DropTarget {
+  location: string;
+  index: number;
+}
+
+interface Drag {
+  id: string;
+  from: string;
+  target?: DropTarget;
+}
+
+const DRAG_THRESHOLD = 4;
+
+const format = (text: string, arg: string) => text.replace('{0}', arg);
 
 /**
- * The live toolbar (P4; classic: Toolbar + the widgets' Una nodes). One transparent window over the work area.
- * C# sends each widget as its Una node tree; this page draws it with CSS that ports the Una stylesheets (and
- * user CSS can restyle by the same class names), forwards inputs to the nodes, and reports where widgets ended
- * up so popups can anchor to them. Everything but the bar is passthrough.
+ * "Toolbar widgets" settings page: the main toolbar's three columns and every aux bar with its settings.
+ * Widgets are reordered and moved between columns by dragging (pointer events, not HTML5 drag and drop,
+ * so it also works with synthetic input and never shows the browser's drag image).
  */
 export function ToolbarView() {
-  const live = useDalamudChannel<LiveToolbar>(Channels.liveToolbar);
-  const rootRef = useRef<HTMLDivElement>(null);
-  const [tip, setTip] = useState<Tip | null>(null);
+  const state = useDalamudChannel<ToolbarState>(Channels.toolbar);
+  const [barId, setBarId] = useState('main');
+  const [confirmBar, setConfirmBar] = useState(false);
+  const [drag, setDrag] = useState<Drag>();
+  const [browse, setBrowse] = useState<string>();
+  const [profiles, setProfiles] = useState(false);
+  useEffect(prefetchWidgets, []);
 
-  // Report the bars' and widgets' rectangles after every change (popup anchoring, auto-hide). Auto-hide moves a
-  // bar with the CSS `translate` property only, so subtracting it gives where the bar rests when shown, also
-  // mid-animation.
-  const lastRects = useRef('');
-  useLayoutEffect(() => {
-    const root = rootRef.current;
-    if (!root || !live) return;
-    const zoom = live.scale || 1;
+  // An optimistic copy of the layout after a drop, until C# publishes the real one.
+  const [local, setLocal] = useState<ToolbarBar[]>();
+  useEffect(() => setLocal(undefined), [state]);
 
-    const report = () => {
-      const r = (el: Element, shift?: [number, number]) => {
-        const b = el.getBoundingClientRect();
-        const [dx, dy] = shift ?? [0, 0];
-        return [Math.round(b.left - dx), Math.round(b.top - dy), Math.round(b.width), Math.round(b.height)];
-      };
-      const bars: Record<string, number[]> = {};
-      const widgets: Record<string, number[]> = {};
-      root.querySelectorAll<HTMLElement>('[data-bar-id]').forEach(bar => {
-        const shift = hideShift(bar, zoom);
-        bars[bar.dataset.barId!] = r(bar, shift);
-        bar.querySelectorAll<HTMLElement>('[data-widget-id]').forEach(el => (widgets[el.dataset.widgetId!] = r(el, shift)));
-      });
-      const key = JSON.stringify([bars, widgets]);
-      if (key === lastRects.current) return;
-      lastRects.current = key;
-      void reportToolbarRects(bars, widgets);
+  const bars = local ?? state?.bars ?? [];
+  const bar = bars.find(b => b.id === barId) ?? bars[0];
+
+  useEffect(() => setConfirmBar(false), [barId]);
+
+  if (!state || !bar) return <div className="umbra-muted umbra-loading">…</div>;
+  const text = state.text;
+
+  const drop = (item: Drag) => {
+    if (!item.target) return;
+    const { location, index } = item.target;
+    setLocal(applyMove(bars, item.id, location, index));
+    void moveWidget(item.id, location, index);
+  };
+
+  return (
+    <div className="umbra-toolbar">
+      <nav className="umbra-form-nav umbra-toolbar-bars">
+        {bars.map(b => (
+          <button
+            key={b.id}
+            className={'umbra-form-nav-item' + (b.id === bar.id ? ' is-active' : '') + (b.enabled ? '' : ' is-muted')}
+            onClick={() => setBarId(b.id)}
+          >
+            {b.name}
+          </button>
+        ))}
+        <button
+          className="umbra-button is-quiet umbra-toolbar-create"
+          onClick={() => void barAction('create').then(id => typeof id === 'string' && setBarId(id))}
+        >
+          + {text.createBar}
+        </button>
+      </nav>
+
+      <div className="umbra-toolbar-body">
+        <div className="umbra-toolbar-header">
+          <span className="umbra-muted">{text.hint}</span>
+          <span className="umbra-spacer" />
+          {bar.canDelete &&
+            (confirmBar ? (
+              <span className="umbra-actions is-pending">
+                <span className="umbra-action-confirm">{format(text.deleteBarConfirm, bar.name)}</span>
+                <button
+                  className="umbra-button is-danger"
+                  onClick={() => {
+                    setConfirmBar(false);
+                    setBarId('main');
+                    void barAction('delete', bar.id);
+                  }}
+                >
+                  {text.delete}
+                </button>
+                <button className="umbra-button" onClick={() => setConfirmBar(false)}>
+                  {text.cancel}
+                </button>
+              </span>
+            ) : (
+              <button className="umbra-button is-danger" onClick={() => setConfirmBar(true)}>
+                {text.deleteBar}
+              </button>
+            ))}
+          <button className="umbra-button" title={state.activeProfile} onClick={() => setProfiles(true)}>
+            {text.manageProfiles}
+          </button>
+        </div>
+
+        <div className={'umbra-toolbar-columns' + (bar.aux ? ' is-aux' : '')}>
+          {bar.aux && (
+            <div className="umbra-toolbar-aux-settings">
+              <FormView formId={state.auxForm} page={bar.id} compact />
+            </div>
+          )}
+          {bar.columns.map(column => (
+            <Column
+              key={column.location}
+              column={column}
+              text={text}
+              canPaste={state.canPaste}
+              drag={drag}
+              onDrag={setDrag}
+              onDrop={drop}
+              onAdd={() => setBrowse(column.location)}
+            />
+          ))}
+        </div>
+      </div>
+      {profiles && (
+        <FormDialog title={`${text.profilesTitle} · ${state.activeProfile}`} formId={state.profilesForm} onClose={() => setProfiles(false)} />
+      )}
+      {browse && (
+        <WidgetBrowserDialog
+          text={text}
+          onAdd={id => void columnAction(browse, 'add', id)}
+          onClose={() => setBrowse(undefined)}
+        />
+      )}
+    </div>
+  );
+}
+
+function Column({
+  column,
+  text,
+  canPaste,
+  drag,
+  onDrag,
+  onDrop,
+  onAdd,
+}: {
+  onAdd: () => void;
+  column: ToolbarColumn;
+  text: ToolbarText;
+  canPaste: boolean;
+  drag?: Drag;
+  onDrag: (drag?: Drag) => void;
+  onDrop: (drag: Drag) => void;
+}) {
+  const [confirmClear, setConfirmClear] = useState(false);
+  const target = drag?.target?.location === column.location ? drag.target.index : undefined;
+
+  // The placeholder index counts the items other than the dragged one (what C# expects). The dragged row
+  // stays mounted (dimmed): unmounting it would remove its pointer listeners in the middle of the drag.
+  const others = column.widgets.filter(w => w.id !== drag?.id).length;
+  let k = 0;
+
+  return (
+    <section className="umbra-toolbar-column" data-location={column.location}>
+      <header className="umbra-toolbar-column-header">
+        <span className="umbra-toolbar-column-name">{column.name}</span>
+        <span className="umbra-spacer" />
+        {confirmClear ? (
+          <>
+            <button
+              className="umbra-button is-small is-danger"
+              onClick={() => {
+                setConfirmClear(false);
+                void columnAction(column.location, 'clear');
+              }}
+            >
+              {text.clearColumn}
+            </button>
+            <button className="umbra-button is-small" onClick={() => setConfirmClear(false)}>
+              {text.cancel}
+            </button>
+          </>
+        ) : (
+          column.widgets.length > 0 && (
+            <button
+              className="umbra-button is-small is-quiet"
+              title={format(text.clearColumnConfirm, column.name)}
+              onClick={() => setConfirmClear(true)}
+            >
+              <TrashIcon />
+            </button>
+          )
+        )}
+      </header>
+      {confirmClear && <div className="umbra-toolbar-confirm">{format(text.clearColumnConfirm, column.name)}</div>}
+
+      <div className="umbra-toolbar-list">
+        {column.widgets.map(widget => {
+          const isDragged = widget.id === drag?.id;
+          const here = !isDragged && target === k;
+          if (!isDragged) k++;
+          return (
+            <div key={widget.id} className={'umbra-toolbar-slot' + (isDragged ? ' is-dragging' : '')}>
+              {here && <div className="umbra-toolbar-placeholder" />}
+              <WidgetRow widget={widget} text={text} column={column.location} onDrag={onDrag} onDrop={onDrop} />
+            </div>
+          );
+        })}
+        {target !== undefined && target >= others && <div className="umbra-toolbar-placeholder" />}
+      </div>
+
+      <footer className="umbra-toolbar-column-footer">
+        <button className="umbra-button is-small" onClick={onAdd}>
+          + {text.addWidget}
+        </button>
+        {canPaste && (
+          <button className="umbra-button is-small is-quiet" title={text.paste} onClick={() => void columnAction(column.location, 'paste')}>
+            <ClipboardIcon />
+          </button>
+        )}
+      </footer>
+    </section>
+  );
+}
+
+function WidgetRow({
+  widget,
+  text,
+  column,
+  onDrag,
+  onDrop,
+}: {
+  widget: ToolbarWidgetItem;
+  text: ToolbarText;
+  column: string;
+  onDrag: (drag?: Drag) => void;
+  onDrop: (drag: Drag) => void;
+}) {
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const cleanup = useRef<(() => void) | undefined>(undefined);
+  useEffect(() => () => cleanup.current?.(), []);
+
+  // Drag starts after a few pixels so clicks and double clicks still work. Listeners live on the window,
+  // which keeps tracking when the pointer leaves the row.
+  const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
+    if (e.button !== 0 || (e.target as HTMLElement).closest('button, input')) return;
+    const startX = e.clientX;
+    const startY = e.clientY;
+    let current: Drag | undefined;
+
+    const move = (ev: PointerEvent) => {
+      if (!current && Math.hypot(ev.clientX - startX, ev.clientY - startY) < DRAG_THRESHOLD) return;
+      current = { id: widget.id, from: column, target: dropTargetAt(ev.clientX, ev.clientY, widget.id) };
+      onDrag(current);
+    };
+    const end = (ev: PointerEvent) => {
+      stop();
+      if (!current || ev.type === 'pointercancel') return onDrag(undefined);
+      onDrag(undefined);
+      onDrop(current);
+    };
+    const key = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      stop();
+      onDrag(undefined);
+    };
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', end);
+      window.removeEventListener('pointercancel', end);
+      window.removeEventListener('keydown', key);
+      cleanup.current = undefined;
     };
 
-    report();
-    const observer = new ResizeObserver(report);
-    root.querySelectorAll('[data-bar-id], [data-widget-id]').forEach(el => observer.observe(el));
-    return () => observer.disconnect();
-  }, [live]);
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', end);
+    window.addEventListener('pointercancel', end);
+    window.addEventListener('keydown', key);
+    cleanup.current = stop;
+  };
 
-  if (!live) return null;
-
-  return (
-    <div ref={rootRef} className="umbra-live-root" data-dalamud-passthrough style={{ zoom: live.scale || 1 }}>
-      <FontFaces fonts={live.fonts} />
-      {live.css && <style>{live.css}</style>}
-      {live.main && <MainBar bar={live.main} scale={live.scale || 1} setTip={setTip} />}
-      {live.aux?.map(bar => <AuxBar key={bar.id} bar={bar} scale={live.scale || 1} setTip={setTip} />)}
-      {tip && <Tooltip tip={tip} />}
-    </div>
-  );
-}
-
-/** The bar's current auto-hide offset (its CSS `translate`), in screen pixels. */
-function hideShift(el: Element, zoom: number): [number, number] {
-  const t = getComputedStyle(el).translate;
-  if (!t || t === 'none') return [0, 0];
-  const [x = '0', y = '0'] = t.split(' ');
-  return [(parseFloat(x) || 0) * zoom, (parseFloat(y) || 0) * zoom];
-}
-
-/**
- * Umbra's font choices as CSS: --una-font-<id> for each slot (Una font ids), loading font files from ufont/<id>.
- * The text in a slot follows the user's font setting, as in Una.
- */
-function FontFaces({ fonts }: { fonts?: LiveFont[] | null }) {
-  if (!fonts?.length) return null;
-
-  const faces = fonts
-    .filter(f => f.file)
-    .map(f => `@font-face { font-family: "UmbraUna${f.id}"; src: url("${Resources.umbraFont(f.id, f.version)}"); font-display: block; }`)
-    .join('\n');
-  const vars = fonts
-    .map(
-      f =>
-        `--una-font-${f.id}: ${f.file ? `"UmbraUna${f.id}", ` : ''}"${f.family.replace(/"/g, '')}", "Microsoft YaHei UI", sans-serif;` +
-        ` --una-fso-${f.id}: ${f.sizeOffset || 0}px;`,
-    )
-    .join(' ');
-
-  return <style>{`${faces}\n.umbra-live-root { ${vars} }`}</style>;
-}
-
-interface Tip {
-  text: string;
-  x: number;
-  y: number;
-}
-
-type SetTip = (tip: Tip | null) => void;
-
-// Offsets and margins are screen pixels in Umbra's settings; the page is zoomed by Una's scale, so divide.
-
-function MainBar({ bar, scale, setTip }: { bar: LiveBar; scale: number; setTip: SetTip }) {
-  const top = bar.classes.split(' ').includes('top');
-  const style = {
-    '--bar-height': `${bar.height}px`,
-    '--bar-spacing': `${bar.spacing}px`,
-    '--bar-opacity': bar.opacity,
-    [top ? 'top' : 'bottom']: bar.yOffset / scale,
-    paddingLeft: bar.marginLeft / scale,
-    paddingRight: bar.marginRight / scale,
-  } as CSSProperties;
+  if (confirmDelete) {
+    return (
+      <div className="umbra-toolbar-item is-confirm">
+        <span className="umbra-toolbar-item-name">{format(text.deleteWidgetConfirm, widget.name)}</span>
+        <button
+          className="umbra-button is-small is-danger"
+          onClick={() => {
+            setConfirmDelete(false);
+            void widgetAction(widget.id, 'delete');
+          }}
+        >
+          {text.delete}
+        </button>
+        <button className="umbra-button is-small" onClick={() => setConfirmDelete(false)}>
+          {text.cancel}
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div
-      id="Toolbar"
-      data-bar-id="main"
-      className={`toolbar ${bar.classes}${bar.hidden ? ' is-hidden' : ''}`}
-      style={style}
-      data-dalamud-interactive={bar.hidden ? undefined : true}
+      className={'umbra-toolbar-item' + (widget.enabled ? '' : ' is-disabled')}
+      data-widget-id={widget.id}
+      onPointerDown={onPointerDown}
+      onDoubleClick={() => void widgetAction(widget.id, 'edit')}
+      title={widget.type}
     >
-      <div className="bg" />
-      <Section id="Left" className="section left" widgets={bar.left} setTip={setTip} />
-      <Section id="Center" className="section center" widgets={bar.center} setTip={setTip} />
-      <Section id="Right" className="section right" widgets={bar.right} setTip={setTip} />
+      <span className="umbra-toolbar-grip" aria-hidden>
+        ⋮⋮
+      </span>
+      {widget.canToggle && (
+        <button
+          className={'umbra-toolbar-toggle' + (widget.enabled ? ' is-on' : '')}
+          title={widget.enabled ? 'On' : 'Off'}
+          onClick={() => void widgetAction(widget.id, 'toggle')}
+        />
+      )}
+      <span className="umbra-toolbar-item-name">{widget.name}</span>
+      {widget.deprecated !== undefined && (
+        <span className="umbra-toolbar-deprecated" title={widget.deprecated}>
+          ⚠
+        </span>
+      )}
+      <span className="umbra-toolbar-item-buttons">
+        <button className="umbra-button is-small is-quiet" title={text.edit} onClick={() => void widgetAction(widget.id, 'edit')}>
+          {text.edit}
+        </button>
+        <button className="umbra-button is-small is-quiet" title={text.copy} onClick={() => void widgetAction(widget.id, 'copy')}>
+          {text.copy}
+        </button>
+        <button className="umbra-button is-small is-quiet is-danger" title={text.delete} onClick={() => setConfirmDelete(true)}>
+          {text.delete}
+        </button>
+      </span>
     </div>
   );
 }
 
-/** An aux bar (classic: AuxBarNode, udt/umbra/auxbar.xml), placed like RenderAuxBarNodes does. */
-function AuxBar({ bar, scale, setTip }: { bar: LiveAuxBar; scale: number; setTip: SetTip }) {
-  const x = bar.x / scale;
-  const y = bar.y / scale;
-  let tx = '0';
-  let ty = '0';
-  const style: CSSProperties & Record<string, string | number> = {
-    '--bar-height': `${bar.height}px`,
-    '--bar-spacing': `${bar.spacing}px`,
-  };
+/** The column under the pointer and the index among its other items where the dragged widget would land. */
+function dropTargetAt(x: number, y: number, draggedId: string): DropTarget | undefined {
+  const column = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-location]');
+  if (!column) return undefined;
 
-  if (bar.xAlign === 'Left') style.left = x;
-  else if (bar.xAlign === 'Right') style.right = x;
-  else {
-    style.left = `calc(50% + ${x}px)`;
-    tx = '-50%';
+  const items = [...column.querySelectorAll<HTMLElement>('[data-widget-id]')].filter(el => el.dataset.widgetId !== draggedId);
+  let index = items.length;
+  for (let i = 0; i < items.length; i++) {
+    const r = items[i].getBoundingClientRect();
+    if (y < r.top + r.height / 2) {
+      index = i;
+      break;
+    }
   }
-
-  if (bar.yAlign === 'Top') style.top = y;
-  else if (bar.yAlign === 'Bottom') style.bottom = y;
-  else {
-    style.top = `calc(50% + ${y}px)`;
-    ty = '-50%';
-  }
-
-  style.transform = `translate(${tx}, ${ty})`;
-  if (bar.width > 0) style.width = bar.width;
-
-  const align = `${bar.xAlign}-aligned ${bar.yAlign === 'Center' ? 'middle' : bar.yAlign}-aligned`.toLowerCase();
-
-  return (
-    <div
-      id="AuxBar"
-      data-bar-id={bar.id}
-      className={`aux-bar ${bar.classes} ${align}${bar.hidden ? ' is-hidden' : ''}`}
-      style={style}
-      data-dalamud-interactive={bar.hidden ? undefined : true}
-    >
-      <div className="bg" />
-      <Section id={bar.id} className="section center aux-section" widgets={bar.widgets} setTip={setTip} />
-    </div>
-  );
+  return { location: column.dataset.location!, index };
 }
 
-function Section({ id, className, widgets, setTip }: { id: string; className: string; widgets: LiveWidget[]; setTip: SetTip }) {
-  return (
-    <div id={id} className={className}>
-      {widgets.map(w => (
-        <UnaNode key={w.id} node={w.root} widget={w} path={[]} setTip={setTip} />
-      ))}
-    </div>
-  );
+/** The layout after moving `id` to `location` at `index`, shown until C# confirms. */
+function applyMove(bars: ToolbarBar[], id: string, location: string, index: number): ToolbarBar[] {
+  const moved = bars.flatMap(b => b.columns).flatMap(c => c.widgets).find(w => w.id === id);
+  if (!moved) return bars;
+  return bars.map(b => ({
+    ...b,
+    columns: b.columns.map(c => {
+      const rest = c.widgets.filter(w => w.id !== id);
+      if (c.location !== location) return rest.length === c.widgets.length ? c : { ...c, widgets: rest };
+      rest.splice(Math.min(index, rest.length), 0, moved);
+      return { ...c, widgets: rest };
+    }),
+  }));
 }
 
-/** Hover time before Una raises OnDelayedMouseEnter (switching popups while one is open). */
-const DELAYED_ENTER_MS = 150;
-/** Hover time before a tooltip shows. */
-const TIP_MS = 400;
+// Inline icons: the page font has no emoji, and these follow the text color.
+const TrashIcon = () => (
+  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+    <path d="M2.5 4h11M6 4V2.5h4V4M4 4l.7 9.5h6.6L12 4M6.8 6.5v5M9.2 6.5v5" />
+  </svg>
+);
 
-function UnaNode({ node, widget, path, setTip }: { node: LiveNode; widget: LiveWidget; path: number[]; setTip: SetTip }) {
-  const timers = useRef<number[]>([]);
-  useEffect(() => () => timers.current.forEach(clearTimeout), []);
-
-  const isRoot = path.length === 0;
-  const className = ['una', node.c, node.f != null && `una-f${node.f}`, node.d && 'is-disabled', node.i && 'is-interactive']
-    .filter(Boolean)
-    .join(' ');
-
-  const style: CSSProperties & Record<string, string | number | undefined> = {};
-  if (node.fs) style.fontSize = node.fs;
-  if (node.w) style.minWidth = node.w;
-  if (node.h) style.height = node.h;
-  if (node.mw) style['--max-width'] = `${node.mw}px`;
-  if (node.col) style['--text'] = node.col;
-  if (node.out) style['--outline'] = node.out;
-  if (node.bg) style.backgroundColor = node.bg;
-  if (node.op != null) style.opacity = node.op;
-  if (node.gap != null) style.gap = node.gap;
-  if (node.pad) style.padding = node.pad.map(p => `${p}px`).join(' ');
-  if (node.tx && (node.tx[0] || node.tx[1])) {
-    style['--tx'] = `${node.tx[0]}px`;
-    style['--ty'] = `${node.tx[1]}px`;
-  }
-  if (node.iy) style['--iy'] = `${node.iy}px`;
-
-  const send = (kind: LiveInput) => void sendToolbarInput(widget.id, path, kind);
-  const clearTimers = () => {
-    timers.current.forEach(clearTimeout);
-    timers.current = [];
-  };
-
-  // Una raises events on every hovered interactive node; the page sends them for the innermost one only.
-  const handlers = node.i
-    ? {
-        onMouseDown: (e: MouseEvent) => {
-          e.stopPropagation();
-          if (e.button === 0) send('OnMouseDown');
-        },
-        onMouseUp: (e: MouseEvent) => {
-          e.stopPropagation();
-          if (e.button === 0) send('OnMouseUp');
-        },
-        onClick: (e: MouseEvent) => {
-          e.stopPropagation();
-          send('OnClick');
-        },
-        onAuxClick: (e: MouseEvent) => {
-          e.stopPropagation();
-          if (e.button === 1) send('OnMiddleClick');
-        },
-        onContextMenu: (e: MouseEvent) => {
-          e.preventDefault();
-          e.stopPropagation();
-          send('OnRightClick');
-        },
-      }
-    : {};
-
-  const hover = {
-    onMouseEnter: (e: MouseEvent) => {
-      clearTimers();
-      if (node.i) {
-        send('OnMouseEnter');
-        timers.current.push(window.setTimeout(() => send('OnDelayedMouseEnter'), DELAYED_ENTER_MS));
-      }
-      if (node.tip) {
-        const { clientX: x, clientY: y } = e;
-        timers.current.push(window.setTimeout(() => setTip({ text: node.tip!, x, y }), TIP_MS));
-      }
-    },
-    onMouseLeave: () => {
-      clearTimers();
-      if (node.i) send('OnMouseLeave');
-      if (node.tip) setTip(null);
-    },
-  };
-
-  return (
-    <div
-      className={className}
-      style={style}
-      data-widget-id={isRoot ? widget.id : undefined}
-      data-widget={isRoot ? widget.type : undefined}
-      data-clickable={node.i || undefined}
-      {...handlers}
-      {...(node.i || node.tip ? hover : {})}
-    >
-      {node.pv != null && <Progress node={node} />}
-      <NodeImage node={node} />
-      {node.t && <Text runs={node.t} />}
-      {node.n?.map(child => (
-        <UnaNode key={child.ix} node={child} widget={widget} path={[...path, child.ix]} setTip={setTip} />
-      ))}
-    </div>
-  );
-}
-
-function NodeImage({ node }: { node: LiveNode }) {
-  const src = node.ic ? Resources.icon(node.ic) : node.bmp ? Resources.bitmapIcon(node.bmp) : node.uld ? Resources.uld(node.uld) : null;
-  if (!src) return null;
-  return <img className="una-image" src={src} alt="" draggable={false} />;
-}
-
-function Progress({ node }: { node: LiveNode }) {
-  return (
-    <div className={`una-progress${node.rtl ? ' is-rtl' : ''}`}>
-      <div className="una-progress-bar" style={{ width: `${(node.pv ?? 0) * 100}%`, backgroundColor: node.bg }} />
-    </div>
-  );
-}
-
-function Text({ runs }: { runs: LiveRun[] }) {
-  return (
-    <span className="una-text">
-      {runs.map((run, i) => {
-        const style: CSSProperties & Record<string, string> = {};
-        if (run.col) style['--text'] = run.col;
-        if (run.out) style['--outline'] = run.out;
-
-        switch (run.k) {
-          case 'g':
-            return <img key={i} className="una-glyph" src={Resources.glyph(run.s!.codePointAt(0)!)} alt="" draggable={false} />;
-          case 'b':
-            return <img key={i} className="una-glyph" src={Resources.bitmapIcon(run.b!)} alt="" draggable={false} />;
-          case 'fa':
-            return (
-              <span key={i} className="una-fa" style={style}>
-                {run.s}
-              </span>
-            );
-          default:
-            return (
-              <span key={i} style={style}>
-                {run.s}
-              </span>
-            );
-        }
-      })}
-    </span>
-  );
-}
-
-function Tooltip({ tip }: { tip: Tip }) {
-  // Below the cursor in the top half of the screen, above it in the bottom half; Una draws tooltips near the
-  // cursor too.
-  const top = tip.y < window.innerHeight / 2;
-  const style: CSSProperties = top ? { left: tip.x + 12, top: tip.y + 20 } : { left: tip.x + 12, bottom: `calc(100% - ${tip.y - 12}px)` };
-  return (
-    <div className="una-tooltip" style={style}>
-      {tip.text}
-    </div>
-  );
-}
+const ClipboardIcon = () => (
+  <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
+    <path d="M5.5 2.5h5v2h-5zM5.5 3.5H3.5v10h9v-10h-2M6 8h4M6 10.5h4" />
+  </svg>
+);

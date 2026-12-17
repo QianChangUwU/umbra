@@ -1,13 +1,29 @@
 namespace Umbra.WebUi.Bars;
 
-// The live toolbar as data for views/ToolbarView.tsx. Widgets are sent as their Una node trees, reduced to what
+// The live toolbar as data for views/LiveToolbarView.tsx. Widgets are sent as their Una node trees, reduced to what
 // the page needs: the classes (the page's CSS ports the Una stylesheets, and user CSS targets the same names),
 // text, icons and the explicit styles widget code sets at runtime. Short names keep the payload small, since the
 // whole toolbar is pushed whenever anything in it changes (O-7).
 
+/// <summary>
+/// The user's toolbar CSS (WebUi.Toolbar.Css). The toolbar page only reads <see cref="Css"/>; the settings
+/// window's editor also lists the bars and widgets, to insert selectors for them.
+/// </summary>
+/// <param name="Live">Settings window only: the WebUI toolbar is on, so the CSS shows somewhere.</param>
+internal sealed record ToolbarCssState(string Css, IReadOnlyList<CssTarget>? Bars = null, IReadOnlyList<CssTarget>? Widgets = null, bool? Live = null);
+
+/// <param name="Id">Bar id ("main" or an aux bar id) or widget instance id.</param>
+/// <param name="Type">Widget type id (e.g. "Clock"); null for bars.</param>
+/// <param name="Name">What the user calls it (bar name, widget instance name).</param>
+internal sealed record CssTarget(string Id, string? Type, string Name);
+
+/// <summary>
+/// The live toolbar snapshot. The user's CSS is not part of it: that goes on its own channel, only when it
+/// changes (<see cref="ToolbarCssState"/>).
+/// </summary>
 /// <param name="Scale">Una's scale factor (the page zooms by it).</param>
 /// <param name="Aux">The aux bars currently shown (classic: AuxBarManager.VisibleAuxBarPanels).</param>
-internal sealed record LiveToolbar(float Scale, LiveBar? Main, string? Css, IReadOnlyList<LiveFont>? Fonts = null, IReadOnlyList<LiveAuxBar>? Aux = null);
+internal sealed record LiveToolbar(float Scale, LiveBar? Main, IReadOnlyList<LiveFont>? Fonts = null, IReadOnlyList<LiveAuxBar>? Aux = null);
 
 /// <summary>An aux bar (classic: AuxBarNode, udt/umbra/auxbar.xml).</summary>
 /// <param name="Id">The bar's id (its section id, the widgets' Location).</param>

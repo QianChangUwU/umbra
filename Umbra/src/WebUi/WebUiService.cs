@@ -37,15 +37,25 @@ internal sealed class WebUiService : IDisposable
     [ConfigVariable("WebUi.Enabled", "General", "Experimental")]
     public static bool Enabled { get; set; } = false;
 
-    /// <summary>Opt-in: toolbar popups that have a WebUI version (so far menus) open in the WebUI popup window.</summary>
+    /// <summary>Opt-in: toolbar popups that have a WebUI version (menus, gearset switcher, volume, weather, companion) open in the WebUI popup window.</summary>
     [ConfigVariable("WebUi.Popups", "General", "Experimental")]
     public static bool PopupsEnabled { get; set; } = false;
 
     private WebUiPopupHost? _popupHost;
 
-    /// <summary>Opt-in (P4): the main toolbar is drawn by the WebUI toolbar window instead of Una.</summary>
+    /// <summary>Opt-in (P4): the main toolbar and the aux bars are drawn by the WebUI toolbar window instead of Una.</summary>
     [ConfigVariable("WebUi.Toolbar", "General", "Experimental")]
     public static bool ToolbarEnabled { get; set; } = false;
+
+    /// <summary>
+    /// The user's CSS for the WebUI toolbar (P4c), applied after the built-in styles. Per profile, edited in the
+    /// settings window's "Toolbar style" tab. No category: the generic settings form does not show it.
+    /// </summary>
+    [ConfigVariable("WebUi.Toolbar.Css")]
+    public static string ToolbarCss { get; set; } = "";
+
+    /// <summary>Upper bound for <see cref="ToolbarCss"/>; longer text is refused.</summary>
+    internal const int ToolbarCssMaxLength = 64 * 1024;
 
     private Bars.WebUiToolbarHost? _toolbarHost;
 
@@ -362,7 +372,7 @@ internal sealed class WebUiService : IDisposable
         double ms = System.Diagnostics.Stopwatch.GetElapsedTime(t0).TotalMilliseconds;
 
         // Developer command: report how long opening took on the framework thread.
-        if (ok) _chat.Print($"[Umbra] WebUI settings opened in {ms:0.00} ms (framework thread)");
+        if (ok) _chat.Print($"[Umbra] WebUI settings opened in {ms:0.00} ms (framework thread): {Settings.WebUiSettingsController.LastOpenBreakdown}");
 
         if (!ok) {
             _chat.PrintError(IsSupported
