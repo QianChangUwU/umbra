@@ -26,6 +26,7 @@ internal sealed class WarmUpHost : IWebUiHost
 
         public void Show() { }
         public void Hide() { }
+        public void Standby() { }
 
         public void SetState<T>(string channel, T value, JsonTypeInfo<T> type) => JsonSerializer.SerializeToElement(value, type);
 

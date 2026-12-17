@@ -72,7 +72,8 @@ internal sealed class WebUiToolbarHost : IDisposable
     {
         if (visible == _visible) return;
         _visible = visible;
-        if (visible) _window.Show(); else _window.Hide();
+        // Standby keeps the page alive through long cutscenes (a closed page is reclaimed after 30 s).
+        if (visible) _window.Show(); else _window.Standby();
     }
 
     /// <summary>Development: writes the last snapshot pushed to the page to <paramref name="file"/>.</summary>

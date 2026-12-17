@@ -24,6 +24,7 @@ internal sealed class RecordingWindow(string key) : IUmbraWebWindow
 
     public void Show() { }
     public void Hide() { }
+    public void Standby() { }
 
     public void SetState<T>(string channel, T value, JsonTypeInfo<T> type) =>
         States[channel] = JsonSerializer.SerializeToElement(value, type);

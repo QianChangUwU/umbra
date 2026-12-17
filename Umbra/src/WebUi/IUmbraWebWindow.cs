@@ -30,7 +30,13 @@ internal interface IUmbraWebWindow : IDisposable
     event Action? Closed;
 
     void Show();
+    /// <summary>Closes the window. Dalamud reclaims a page closed for 30 s; opening it again reloads the page.</summary>
     void Hide();
+    /// <summary>
+    /// Keeps the window open but not drawn (Dalamud's warm standby): the page keeps running and is never reclaimed,
+    /// so it can still answer while hidden. For windows that wait for the page before showing (popups).
+    /// </summary>
+    void Standby();
 
     /// <summary>Publishes the full value of a state channel; the page keeps the last value per channel.</summary>
     void SetState<T>(string channel, T value, JsonTypeInfo<T> type);

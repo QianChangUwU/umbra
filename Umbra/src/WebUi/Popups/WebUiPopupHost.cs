@@ -42,7 +42,9 @@ internal sealed class WebUiPopupHost : IDisposable
     public WebUiPopupHost(IWebUiHost host)
     {
         _window = host.CreateWindow(new("popup", "Umbra", "popup", new(320, 240), new(1, 1), new(4096, 4096), Popup: true));
-        _window.Hide();
+        // Warm standby, not closed: a closed page is reclaimed after 30 s and only comes back when the window
+        // opens, but the window only opens once the page has measured the popup (O-49).
+        _window.Standby();
         // The first state push costs a few ms of one-time work; do it now (during warm-up), not on the first open.
         _window.SetState(WebUiContracts.ChannelPopup, new PopupContent(0, "floating", true, false, _pad, null), WebUiJson.Default.PopupContent);
 
@@ -106,6 +108,7 @@ internal sealed class WebUiPopupHost : IDisposable
         _lastBuildAt = 0;
         _shown       = false;
         _wasFocused  = false;
+        if (!_window.IsOpen) _window.Standby(); // Closed with Esc: bring the page back before it is needed.
     }
 
     public void End(WidgetPopup owner)
@@ -131,7 +134,7 @@ internal sealed class WebUiPopupHost : IDisposable
     {
         if (seq != _hideSeq || _owner is not null) return;
         _hideSeq = 0;
-        _window.Hide();
+        _window.Standby();
     }
 
     /// <summary>Rebuilds the content (at most every 100 ms) and pushes it when it changed.</summary>

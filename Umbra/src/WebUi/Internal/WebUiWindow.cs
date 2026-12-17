@@ -70,11 +70,18 @@ internal sealed class WebUiWindow : IUmbraWebWindow
 
     public void Show()
     {
-        _web.IsOpen = true;
+        _web.IsOpen   = true;
+        _web.IsHidden = false;
         _web.BringToFront();
     }
 
     public void Hide() => _web.IsOpen = false;
+
+    public void Standby()
+    {
+        _web.IsOpen   = true;
+        _web.IsHidden = true;
+    }
 
     public bool IsFocused => _web.IsFocused;
 
