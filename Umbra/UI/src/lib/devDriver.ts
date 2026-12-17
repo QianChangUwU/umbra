@@ -9,6 +9,7 @@ type DevAction =
   | { verb: 'click' | 'rclick'; text: string; nth?: number }
   | { verb: 'field'; text: string }
   | { verb: 'drag'; text: string }
+  | { verb: 'slide'; text: string }
   | { verb: 'type'; text: string; enter?: boolean }
   | { verb: 'probe'; text: string }
   | { verb: 'dump' };
@@ -20,7 +21,8 @@ const visible = (el: Element) => {
   return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== 'hidden';
 };
 
-const label = (el: Element) => (el.textContent ?? '').replace(/\s+/g, ' ').trim();
+/** Accessible label (icon-only buttons) followed by the text. */
+const label = (el: Element) => `${el.getAttribute('aria-label') ?? ''} ${el.textContent ?? ''}`.replace(/\s+/g, ' ').trim();
 
 /** Clickable elements, topmost layer last (dialogs come after the page in DOM order). */
 function clickables(): HTMLElement[] {
@@ -67,6 +69,22 @@ function click(text: string, nth?: number) {
   el.closest<HTMLElement>('.umbra-toolbar-item')?.classList.add('is-hover'); // Buttons only show on hover.
   press(el);
   report(true, `clicked <${el.tagName.toLowerCase()}> "${label(el).slice(0, 40)}"`);
+}
+
+/** "label|value": drags the vertical slider labelled `label` to `value` (0–100) with pointer events. */
+function slide(spec: string) {
+  const [text, raw] = spec.split('|').map(t => t.trim());
+  const el = [...document.querySelectorAll<HTMLElement>('[role="slider"]')].find(s => (s.getAttribute('aria-label') ?? '').includes(text));
+  if (!el) return report(false, `slide: no slider "${text}"`);
+  const value = Math.max(0, Math.min(100, Number(raw)));
+  const r = el.getBoundingClientRect();
+  const thumb = 12;
+  const p = { x: r.left + r.width / 2, y: r.top + thumb / 2 + (1 - value / 100) * (r.height - thumb) };
+  const ev = (type: string) => new PointerEvent(type, { bubbles: true, cancelable: true, clientX: p.x, clientY: p.y, button: 0, pointerId: 1, isPrimary: true });
+  el.dispatchEvent(ev('pointerdown'));
+  el.dispatchEvent(ev('pointermove'));
+  el.dispatchEvent(ev('pointerup'));
+  report(true, `slid "${text}" to ${value}`);
 }
 
 /** Right click: fires contextmenu on the element (popup context menus). */
@@ -197,6 +215,7 @@ export function installDevDriver() {
     try {
       if (a.verb === 'click') click(a.text, a.nth);
       else if (a.verb === 'rclick') rclick(a.text, a.nth);
+      else if (a.verb === 'slide') slide(a.text);
       else if (a.verb === 'type') type(a.text, a.enter);
       else if (a.verb === 'field') field(a.text);
       else if (a.verb === 'drag') drag(a.text);

@@ -50,10 +50,10 @@ internal sealed partial class VolumeWidgetPopup
 
         var shouldFlush = false;
 
-        foreach (var channel in _channels) {
-            shouldFlush |= EnsurePresetSync(currentPreset.Mutes, channel.MuteConfigName, _gameConfig.System.GetBool);
-            shouldFlush |= EnsurePresetSync(currentPreset.Bgs, channel.BgConfigName, _gameConfig.System.GetBool);
-            shouldFlush |= EnsurePresetSync(currentPreset.Volumes, channel.VolumeConfigName, name => (int)_gameConfig.System.GetUInt(name));
+        foreach (var channel in ChannelDefs) {
+            shouldFlush |= EnsurePresetSync(currentPreset.Mutes, channel.Mute, _gameConfig.System.GetBool);
+            shouldFlush |= EnsurePresetSync(currentPreset.Bgs, channel.Bg, _gameConfig.System.GetBool);
+            shouldFlush |= EnsurePresetSync(currentPreset.Volumes, channel.Volume, name => (int)_gameConfig.System.GetUInt(name));
         }
         
         foreach (var config in currentPreset.Configs) {
@@ -103,18 +103,21 @@ internal sealed partial class VolumeWidgetPopup
             Node.QuerySelector(".preset-info")!.Style.IsVisible = true;
             Node.QuerySelector(".preset-name")!.NodeValue       = preset.Name;
 
-            foreach (var channel in _channels) {
-                if (preset.Volumes.TryGetValue(channel.VolumeConfigName, out var vol)) {
-                    _gameConfig.System.Set(channel.VolumeConfigName, (uint)vol);
-                    channel.Node.QuerySelector<VerticalSliderNode>(".slider")!.Value = vol;
-                }
+            // Channels are applied once the popup was opened (as before: not when the preset is restored at load).
+            if (_isBound || IsWebUi) {
+                foreach (var channel in ChannelDefs) {
+                    if (preset.Volumes.TryGetValue(channel.Volume, out var vol)) {
+                        _gameConfig.System.Set(channel.Volume, (uint)vol);
+                        if (_channels.Find(c => c.Name == channel.Id).Node is { } node) node.QuerySelector<VerticalSliderNode>(".slider")!.Value = vol;
+                    }
 
-                if (preset.Mutes.TryGetValue(channel.MuteConfigName, out var mute)) {
-                    _gameConfig.System.Set(channel.MuteConfigName, mute);
-                }
+                    if (preset.Mutes.TryGetValue(channel.Mute, out var mute)) {
+                        _gameConfig.System.Set(channel.Mute, mute);
+                    }
 
-                if (preset.Bgs.TryGetValue(channel.BgConfigName, out var bg)) {
-                    _gameConfig.System.Set(channel.BgConfigName, bg);
+                    if (preset.Bgs.TryGetValue(channel.Bg, out var bg)) {
+                        _gameConfig.System.Set(channel.Bg, bg);
+                    }
                 }
             }
 
@@ -151,6 +154,17 @@ internal sealed partial class VolumeWidgetPopup
                 Node.QuerySelector<Node>(".preset-name")!.NodeValue = preset.Name;
             }
         });
+    }
+
+    /// <summary>Renames the active preset (the WebUI version's inline field).</summary>
+    private bool RenameActivePreset(string name)
+    {
+        if (_currentPresetId == string.Empty || !_presets.TryGetValue(_currentPresetId, out var preset)) return false;
+
+        preset.Name = name;
+        FlushPresets();
+        Node.QuerySelector(".preset-name")!.NodeValue = preset.Name;
+        return true;
     }
 
     private void CreateDefaultPresets()

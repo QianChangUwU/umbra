@@ -53,6 +53,13 @@ internal sealed class WebUiPopupHost : IDisposable
 
         _window.OnCommand(WebUiContracts.CommandPopupContext, OnContext);
 
+        _window.OnCommand(WebUiContracts.CommandPopupValue, p => {
+            if (p.GetProperty("seq").GetInt32() != _seq || _owner is null) return false;
+            if (!_owner.OnWebUiValue(p.GetProperty("path").GetString() ?? "", p.GetProperty("value"))) return false;
+            _lastBuildAt = 0; // Show the result at once.
+            return true;
+        });
+
         _window.OnCommand(WebUiContracts.CommandPopupClick, p => {
             if (p.GetProperty("seq").GetInt32() != _seq || _owner is null) return false;
             string path = p.GetProperty("path").GetString() ?? "";
@@ -125,7 +132,7 @@ internal sealed class WebUiPopupHost : IDisposable
             _        => new(m, m, m, m),
         };
 
-        PopupContent content = new(_seq, edge, rounded, shadow, _pad, body?.Menu, body?.Gearsets);
+        PopupContent content = PopupContent.From(_seq, edge, rounded, shadow, _pad, body);
         string json = JsonSerializer.Serialize(content, WebUiJson.Default.PopupContent);
         if (json == _lastJson) return;
 
@@ -191,16 +198,38 @@ internal sealed class WebUiPopupHost : IDisposable
             }
         }
 
+        // Every content type once, independent of what the popups hold (a real build below may fail off-thread).
+        PopupContent sample = new(0, "floating", true, true, new(0, 0, 0, 0),
+            new(13, 0, false, [new("button", "0", "x", Icon: new("gameIcon", 1))]),
+            new(new(new("uld", 0, "a:1:1"), "x", "x", "1", [new("hdr:x", new("uld", 0, "a:1:1"), "x", false)]), "tank", true, true, "TB", true, 250, 40,
+                [new([new("tank", "x", 1, [new("gs:1", "tank", null, "x", "x", "1", true, false, false, 0.5f)])])]),
+            new([new("p", 1, true)], "x", "x", [new("Master", "Master", 50, false, 1, false, 1, "x", true)], 1, [new("o", "x", null, true)]),
+            new(1, "x", "x", "#000000", [new(1, "x", "x")]),
+            new("x", "x", "x", [new("s", 1, "x", true, true)], [new("f", 1, "x", false, true, 1)], [new("a", "x", false)])
+        );
+        JsonSerializer.Serialize(sample, WebUiJson.Default.PopupContent);
+        JsonSerializer.SerializeToElement(sample, WebUiJson.Default.PopupContent);
+
         HashSet<WidgetPopup> seen = [];
         foreach (ToolbarWidget widget in widgets) {
             if (widget.Popup is not { HasWebUi: true } popup || !seen.Add(popup)) continue;
+
+            foreach (MethodInfo method in popup.GetType().GetMethods(BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly)) {
+                if (method.IsAbstract || method.ContainsGenericParameters) continue;
+                try {
+                    global::System.Runtime.CompilerServices.RuntimeHelpers.PrepareMethod(method.MethodHandle);
+                } catch {
+                    // Prepared on first use instead.
+                }
+            }
+
             try {
                 PopupBody? body = popup.BuildWebUiBody([]);
-                PopupContent content = new(0, "floating", true, true, new(0, 0, 0, 0), body?.Menu, body?.Gearsets);
+                PopupContent content = PopupContent.From(0, "floating", true, true, new(0, 0, 0, 0), body);
                 JsonSerializer.Serialize(content, WebUiJson.Default.PopupContent);
                 JsonSerializer.SerializeToElement(content, WebUiJson.Default.PopupContent);
             } catch {
-                // The game thread changed the menu while it was read; the next popup covers the same code.
+                // The game thread changed the menu while it was read; the sample above already covered the serializer.
             }
         }
     }

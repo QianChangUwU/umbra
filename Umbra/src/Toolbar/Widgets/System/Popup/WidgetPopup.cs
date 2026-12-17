@@ -71,6 +71,9 @@ public abstract class WidgetPopup : IDisposable
     /// <summary>The context menu (right click) of the entry at <paramref name="path"/>, or null for none.</summary>
     internal virtual IReadOnlyList<MenuEntry>? BuildWebUiContext(string path, Dictionary<string, Action> clicks) => null;
 
+    /// <summary>A control of the WebUI version changed (slider, checkbox, text field). False if unknown.</summary>
+    internal virtual bool OnWebUiValue(string path, global::System.Text.Json.JsonElement value) => false;
+
     /// <summary>True if <see cref="BuildWebUiBody"/> is implemented.</summary>
     internal virtual bool HasWebUi => false;
 

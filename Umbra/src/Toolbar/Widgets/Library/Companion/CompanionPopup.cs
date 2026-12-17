@@ -36,6 +36,9 @@ internal sealed partial class CompanionPopup : WidgetPopup
     /// <inheritdoc/>
     protected override void OnUpdate()
     {
+        // The WebUI version (CompanionPopup.WebUi.cs) reads the companion directly: no node updates.
+        if (IsWebUi) return;
+
         Node.QuerySelector("#FeedButton")!.IsDisabled            = !Companion.CanSummon();
         Node.QuerySelector(".header > .text > .name")!.NodeValue = Companion.CompanionName;
         Node.QuerySelector(".header > .time-left")!.NodeValue    = Companion.TimeLeftString;

@@ -19,6 +19,7 @@ export const Commands = {
   popupSize: 'popup.size',
   popupClick: 'popup.click',
   popupContext: 'popup.context',
+  popupValue: 'popup.value',
   formSet: 'form.set',
   formReset: 'form.reset',
   formRefresh: 'form.refresh',
@@ -62,6 +63,8 @@ export const setClipboard = (text: string) => invoke<boolean>(Commands.clipboard
 export const getScriptHelp = () => invoke<ScriptHelp>(Commands.scriptHelp);
 export const reportPopupSize = (seq: number, width: number, height: number) => invoke<boolean>(Commands.popupSize, { seq, width, height });
 export const clickPopupItem = (seq: number, path: string) => invoke<boolean>(Commands.popupClick, { seq, path });
+export const setPopupValue = (seq: number, path: string, value: number | boolean | string) =>
+  invoke<boolean>(Commands.popupValue, { seq, path, value });
 export const getPopupContext = (seq: number, path: string) => invoke<MenuContent | null>(Commands.popupContext, { seq, path });
 
 /** A toolbar popup's content, see src/WebUi/Popups/PopupModel.cs. */
@@ -73,6 +76,9 @@ export interface PopupContent {
   pad: { left: number; top: number; right: number; bottom: number };
   menu: MenuContent | null;
   gearsets?: GearsetContent | null;
+  volume?: VolumeContent | null;
+  weather?: WeatherContent | null;
+  companion?: CompanionContent | null;
 }
 
 /** A game icon / FontAwesome / glyph / bitmap icon (as the icon picker), or a ULD texture part ("path:partsId:part"). */
@@ -80,6 +86,57 @@ export interface PopupIcon {
   kind: 'gameIcon' | 'faIcon' | 'glyph' | 'bitmapIcon' | 'uld';
   value: number;
   uld?: string;
+}
+
+/** The chocobo companion, see CompanionPopup.WebUi.cs. */
+export interface CompanionContent {
+  name: string;
+  info: string | null;
+  timeLeft: string;
+  stances: CompanionButton[];
+  foods: CompanionButton[] | null;
+  actions: { path: string; label: string; disabled: boolean }[];
+}
+
+export interface CompanionButton {
+  path: string;
+  icon: number;
+  tooltip: string;
+  active: boolean;
+  usable: boolean;
+  count?: number | null;
+}
+
+/** The weather forecast, see WeatherWidgetPopup.WebUi.cs. */
+export interface WeatherContent {
+  icon: number;
+  name: string;
+  zone: string;
+  /** "#rrggbb", dominant color of the current weather icon. */
+  color: string;
+  items: { icon: number; name: string; time: string }[];
+}
+
+/** The volume mixer, see VolumeWidgetPopup.WebUi.cs. */
+export interface VolumeContent {
+  presets: { id: string; icon: number; active: boolean }[];
+  presetName: string | null;
+  renameLabel: string;
+  channels: VolumeChannel[];
+  step: number;
+  options: { id: string; label: string; description: string | null; value: boolean }[] | null;
+}
+
+export interface VolumeChannel {
+  id: string;
+  name: string;
+  value: number;
+  muted: boolean;
+  muteIcon: number;
+  bg: boolean;
+  bgIcon: number;
+  bgTooltip: string;
+  separated: boolean;
 }
 
 export type Role = 'tank' | 'healer' | 'melee' | 'ranged' | 'caster' | 'crafter' | 'gatherer' | 'none';

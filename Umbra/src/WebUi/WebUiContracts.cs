@@ -31,6 +31,9 @@ internal static class WebUiContracts
     /// <summary>Right click on a popup entry: { seq, path } → its context menu (a MenuContent) or null.</summary>
     public const string CommandPopupContext = "popup.context";
 
+    /// <summary>A control in the popup changed (slider, checkbox, text): { seq, path, value }.</summary>
+    public const string CommandPopupValue = "popup.value";
+
     /// <summary>Full <c>FormState</c> of form <paramref name="formId"/>.</summary>
     public static string FormChannel(string formId) => $"form.{formId}";
 

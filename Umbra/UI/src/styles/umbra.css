@@ -519,3 +519,142 @@ button { font: inherit; color: inherit; }
   padding: 1px; border-radius: 2px; background: rgba(0, 0, 0, 0.44); pointer-events: none;
 }
 .umbra-gs-button-xp > span { display: block; height: 100%; background: var(--umbra-c-misc-experience-bar, #c8a040); opacity: 0.75; }
+
+/* ---- Volume mixer (views/VolumeView.tsx; classic: popup_volume.xml) ---- */
+.umbra-vol { display: flex; flex-direction: column; gap: 8px; padding: 8px; color: var(--umbra-c-widget-popup-menu-text, #ddd); }
+.umbra-vol-preset-bar { display: flex; gap: 8px; align-items: center; }
+.umbra-vol-presets { display: flex; gap: 4px; flex: 1; }
+.umbra-vol-preset {
+  width: 42px; height: 42px; box-sizing: border-box; padding: 1px; display: flex;
+  border: 1px solid var(--umbra-c-widget-popup-border, #3a3a3a); border-radius: 5px;
+  background: var(--umbra-c-input-background, #222);
+}
+.umbra-vol-preset img { border-radius: 4px; }
+.umbra-vol-preset.is-inactive { opacity: 0.5; }
+.umbra-vol-preset.is-inactive img { filter: grayscale(1); }
+.umbra-vol-preset:hover { opacity: 0.9; background: var(--umbra-c-input-background-hover, #2a2a2a); border-color: var(--umbra-c-input-border-hover, #aaa); }
+.umbra-vol-preset-info { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 0; }
+.umbra-vol-preset-name { font-size: 13px; white-space: nowrap; text-shadow: 0 0 2px var(--umbra-c-widget-popup-menu-text-outline, #000); }
+.umbra-vol-rename {
+  display: flex; align-items: center; gap: 4px; padding: 2px 8px; font-size: 12px; border-radius: 4px;
+  border: 1px solid var(--umbra-c-input-border, #444); background: var(--umbra-c-input-background, #222);
+}
+.umbra-vol-rename:hover { border-color: var(--umbra-c-input-border-hover, #aaa); }
+.umbra-vol-rename .umbra-fa { width: auto !important; height: auto !important; }
+.umbra-vol-rename-input { width: 150px; font-size: 13px; padding: 3px 6px; }
+
+.umbra-vol-channels { display: flex; gap: 8px; }
+.umbra-vol-separator { width: 0; }
+.umbra-vol-channel {
+  width: 48px; box-sizing: border-box; padding: 4px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  border-radius: 7px; background: rgba(0, 0, 0, 0.376);
+}
+.umbra-vol-name { font-size: 12px; white-space: nowrap; text-shadow: 0 0 2px var(--umbra-c-widget-popup-menu-text-outline, #000); }
+.umbra-vol-value { font-size: 12px; margin-top: -6px; color: var(--umbra-c-widget-popup-menu-text-muted, #999); }
+.umbra-vol-slider { position: relative; width: 40px; height: 150px; touch-action: none; cursor: ns-resize; }
+.umbra-vol-track {
+  position: absolute; left: 50%; top: 6px; bottom: 6px; width: 6px; transform: translateX(-50%); border-radius: 3px; overflow: hidden;
+  background: var(--umbra-c-input-background, #1a1a1a); box-shadow: inset 0 0 0 1px var(--umbra-c-input-border, #444);
+  display: flex; align-items: flex-end;
+}
+.umbra-vol-fill { width: 100%; background: var(--umbra-accent, #6a8fd6); opacity: 0.6; }
+.umbra-vol-thumb {
+  position: absolute; left: 50%; width: 26px; height: 12px; transform: translateX(-50%); border-radius: 6px; pointer-events: none;
+  background: var(--umbra-c-input-text, #ddd); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.umbra-vol-slider:hover .umbra-vol-thumb { background: #fff; }
+.umbra-vol-buttons { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.umbra-vol-button {
+  position: relative; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; border-radius: 4px;
+  color: var(--umbra-c-widget-popup-menu-text-muted, #999); border: 1px solid transparent;
+}
+.umbra-vol-button:hover { background: var(--umbra-c-widget-background, #2a2a2a); border-color: var(--umbra-c-widget-border, #444); color: var(--umbra-c-widget-popup-menu-text, #ddd); }
+.umbra-vol-button[data-tip]:hover::after {
+  content: attr(data-tip); position: absolute; top: 28px; left: 50%; transform: translateX(-50%); z-index: 5; white-space: nowrap;
+  padding: 3px 7px; font-size: 12px; border-radius: 4px; pointer-events: none;
+  background: var(--umbra-c-widget-popup-background, #1a1a1a); border: 1px solid var(--umbra-c-widget-popup-border, #3a3a3a);
+  color: var(--umbra-c-widget-popup-menu-text, #ddd);
+}
+
+.umbra-vol-options { display: flex; flex-direction: column; gap: 8px; padding: 8px; }
+.umbra-vol-option { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; }
+.umbra-vol-check {
+  flex: none; width: 16px; height: 16px; margin-top: 1px; box-sizing: border-box; border-radius: 3px; position: relative;
+  border: 1px solid var(--umbra-c-input-border, #555); background: var(--umbra-c-input-background, #222);
+}
+.umbra-vol-option:hover .umbra-vol-check { border-color: var(--umbra-c-input-border-hover, #aaa); }
+.umbra-vol-option.is-on .umbra-vol-check::after {
+  content: ''; position: absolute; left: 4px; top: 1px; width: 4px; height: 8px;
+  border: solid var(--umbra-c-input-text, #ddd); border-width: 0 2px 2px 0; transform: rotate(45deg);
+}
+.umbra-vol-option-text { display: flex; flex-direction: column; gap: 1px; }
+.umbra-vol-option-desc { font-size: 11px; color: var(--umbra-c-widget-popup-menu-text-muted, #999); }
+
+/* ---- Weather forecast (views/WeatherView.tsx; classic: popup_weather.xml) ---- */
+.umbra-popup-box.is-weather { padding: 0; }
+.umbra-weather {
+  --wo: var(--umbra-c-widget-text-outline, rgba(0, 0, 0, 0.7));
+  position: relative; display: flex; flex-direction: column; min-width: 220px;
+  color: var(--umbra-c-widget-text, #ddd);
+}
+.umbra-weather-bg { position: absolute; inset: 0 3px; display: flex; flex-direction: column; pointer-events: none; }
+.umbra-weather-bg > .top {
+  height: 42px; flex: none; border-radius: 5px 5px 0 0;
+  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--weather) 62%, transparent));
+}
+.umbra-weather-bg > .bottom {
+  flex: 1; border-radius: 0 0 5px 5px;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--weather) 69%, transparent), transparent);
+}
+.umbra-weather-header { position: relative; display: flex; gap: 15px; padding: 15px; align-items: flex-start; }
+.umbra-weather-text { display: flex; flex-direction: column; min-width: 0; }
+.umbra-weather-header .umbra-weather-text { padding-top: 4px; }
+.umbra-weather-name { font-size: 18px; line-height: 1.1; white-space: nowrap; text-shadow: 0 0 2px var(--wo), 0 0 2px var(--wo); }
+.umbra-weather-zone { font-size: 11px; padding-left: 10px; white-space: nowrap; text-shadow: 0 0 2px var(--wo); }
+.umbra-weather-body { position: relative; display: flex; flex-direction: column; gap: 10px; padding: 10px 15px; }
+.umbra-weather-item { display: flex; gap: 15px; padding: 0 8px; align-items: center; }
+.umbra-weather-item-name { font-size: 13px; white-space: nowrap; text-shadow: 0 0 2px var(--wo), 0 0 2px var(--wo); }
+.umbra-weather-item-time { font-size: 11px; white-space: nowrap; color: var(--umbra-c-widget-text-muted, #999); text-shadow: 0 0 2px var(--wo); }
+
+/* ---- Chocobo companion (views/CompanionView.tsx; classic: popup_companion.xml) ---- */
+.umbra-popup-box.is-companion { padding: 0; }
+.umbra-companion { width: 330px; display: flex; flex-direction: column; color: var(--umbra-c-widget-popup-menu-text, #ddd); }
+.umbra-companion-header {
+  display: flex; gap: 15px; padding: 15px; align-items: center; margin: 4px; border-radius: 3px;
+  background: linear-gradient(to bottom, rgba(172, 209, 241, 0.5), rgba(172, 209, 241, 0));
+}
+.umbra-companion-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.umbra-companion-name { font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 0 2px var(--umbra-c-widget-popup-menu-text-outline, #000); }
+.umbra-companion-info { font-size: 13px; white-space: nowrap; color: var(--umbra-c-widget-popup-menu-text-muted, #999); }
+.umbra-companion-time { font-size: 28px; font-variant-numeric: tabular-nums; text-shadow: 0 0 2px var(--umbra-c-widget-popup-menu-text-outline, #000); }
+.umbra-companion-row {
+  display: flex; justify-content: center; gap: 15px; padding: 15px 0;
+  border-bottom: 1px solid var(--umbra-c-widget-border, #3a3a3a);
+}
+.umbra-companion-button {
+  position: relative; width: 48px; height: 48px; box-sizing: border-box; padding: 4px; border-radius: 6px;
+  background: var(--umbra-c-widget-background, #2a2a2a);
+}
+.umbra-companion-icon { display: flex; width: 40px; height: 40px; box-sizing: border-box; padding: 4px; border-radius: 4px; background: var(--umbra-c-input-background, #1a1a1a); }
+.umbra-companion-button.is-stance .umbra-companion-icon img { filter: grayscale(1); }
+.umbra-companion-button.is-stance.is-active.is-usable .umbra-companion-icon img,
+.umbra-companion-button:hover .umbra-companion-icon img { filter: none; }
+.umbra-companion-button.is-stance.is-unusable { opacity: 0.33; }
+.umbra-companion-button.is-food.is-unusable { opacity: 0.75; }
+.umbra-companion-button.is-food.is-unusable .umbra-companion-icon img { filter: grayscale(1); }
+.umbra-companion-button.is-usable:hover { box-shadow: inset 0 0 0 2px var(--umbra-c-window-accent-color, #6a8fd6); }
+.umbra-companion-count {
+  position: absolute; right: 4px; bottom: 2px; font-size: 13px;
+  text-shadow: 0 0 2px var(--umbra-c-widget-popup-menu-text-outline, #000), 0 0 2px var(--umbra-c-widget-popup-menu-text-outline, #000);
+}
+.umbra-companion-button[data-tip]:hover::after {
+  content: attr(data-tip); position: absolute; top: 52px; left: 50%; transform: translateX(-50%); z-index: 5;
+  white-space: pre; padding: 4px 8px; font-size: 12px; border-radius: 4px; pointer-events: none;
+  background: var(--umbra-c-widget-popup-background, #1a1a1a); border: 1px solid var(--umbra-c-widget-popup-border, #3a3a3a);
+  color: var(--umbra-c-widget-popup-menu-text, #ddd);
+}
+.umbra-companion-footer {
+  display: flex; gap: 15px; padding: 15px; margin-top: 2px; border-radius: 0 0 5px 5px;
+  background: var(--umbra-c-toolbar-background1, #1e1e1e);
+}
+.umbra-companion-action { padding: 4px 10px; font-size: 13px; }

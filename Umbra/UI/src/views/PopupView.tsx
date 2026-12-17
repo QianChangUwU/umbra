@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import { Channels, clickPopupItem, getPopupContext, reportPopupSize, type MenuContent, type MenuEntry, type PopupContent } from '../bridge';
 import { GearsetView } from './GearsetView';
+import { VolumeView } from './VolumeView';
+import { WeatherView } from './WeatherView';
+import { CompanionView } from './CompanionView';
 import { PopupIcon } from './PopupIcon';
 import { useDalamudChannel } from '../lib/dalamud-webview/react';
 
@@ -13,7 +16,7 @@ export function PopupView() {
   const content = useDalamudChannel<PopupContent>(Channels.popup);
   const boxRef = useRef<HTMLDivElement>(null);
   const seq = content?.seq ?? 0;
-  const hasBody = content?.menu != null || content?.gearsets != null;
+  const hasBody = content?.menu != null || content?.gearsets != null || content?.volume != null || content?.weather != null || content?.companion != null;
   const [context, setContext] = useState<{ x: number; y: number; menu: MenuContent } | null>(null);
 
   // A new popup (or none) closes the context menu.
@@ -52,7 +55,7 @@ export function PopupView() {
   if (!content || !hasBody) return null;
 
   const { pad, edge } = content;
-  const className = ['umbra-popup-box', `is-${edge}`, content.gearsets && 'is-gearsets', content.rounded && 'is-rounded', content.shadow && 'has-shadow'].filter(Boolean).join(' ');
+  const className = ['umbra-popup-box', `is-${edge}`, content.gearsets && 'is-gearsets', content.weather && 'is-weather', content.companion && 'is-companion', content.rounded && 'is-rounded', content.shadow && 'has-shadow'].filter(Boolean).join(' ');
 
   return (
     <div className="umbra-popup-root" data-dalamud-passthrough>
@@ -65,6 +68,9 @@ export function PopupView() {
       >
         {content.menu && <Menu seq={seq} menu={content.menu} />}
         {content.gearsets && <GearsetView seq={seq} content={content.gearsets} onContext={openContext} />}
+        {content.volume && <VolumeView seq={seq} content={content.volume} />}
+        {content.weather && <WeatherView content={content.weather} />}
+        {content.companion && <CompanionView seq={seq} content={content.companion} />}
         {context && <ContextMenu seq={seq} {...context} onClose={() => setContext(null)} />}
       </div>
     </div>
