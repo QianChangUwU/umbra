@@ -98,8 +98,8 @@ internal sealed class WebUiWindow : IUmbraWebWindow
 
     public Vector2? Size
     {
-        get => _web.Size / ImGuiHelpers.GlobalScale;
-        set => _web.Size = value * ImGuiHelpers.GlobalScale;
+        get => _web.Size * ImGuiHelpers.GlobalScale;
+        set => _web.Size = value / ImGuiHelpers.GlobalScale;
     }
 
     public void SetState<T>(string channel, T value, JsonTypeInfo<T> type) =>
