@@ -135,6 +135,10 @@ internal class UmbraColors
     /// Returns a list of available color profiles.
     /// </summary>
     /// <returns></returns>
+    /// <summary>The colors of a color profile without applying it (the WebUI overview exports every profile).</summary>
+    public static IReadOnlyDictionary<string, uint>? GetProfileColors(string name) =>
+        ColorProfiles.TryGetValue(name, out Dictionary<string, uint>? colors) ? colors : null;
+
     public static List<string> GetColorProfileNames()
     {
         return ColorProfiles.Keys.ToList();

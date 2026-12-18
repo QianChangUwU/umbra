@@ -63,7 +63,8 @@ internal sealed partial class UnifiedMainMenuPopup : WidgetPopup
         };
 
         Node.QuerySelector("#btn-settings")!.OnMouseUp += _ => {
-            Framework.Service<WindowManager>().Present("UmbraSettings", new SettingsWindow());
+            if (!Framework.Service<Umbra.WebUi.WebUiService>().TryOpenSettings())
+                Framework.Service<WindowManager>().Present("UmbraSettings", new SettingsWindow());
             Close();
         };
         

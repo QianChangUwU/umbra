@@ -18,6 +18,9 @@ internal partial class WeatherWidgetPopup : WidgetPopup
 
     protected override void OnUpdate()
     {
+        // The WebUI version (WeatherWidgetPopup.WebUi.cs) reads the zone directly: no node updates.
+        if (IsWebUi) return;
+
         Node header   = Node.QuerySelector(".header")!;
         Node bgTop    = Node.QuerySelector(".background > .bg-top")!;
         Node bgBottom = Node.QuerySelector(".background > .bg-bottom")!;

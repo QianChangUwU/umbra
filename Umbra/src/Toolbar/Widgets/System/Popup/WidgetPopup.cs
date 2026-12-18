@@ -1,5 +1,7 @@
 using FFXIVClientStructs.FFXIV.Client.Graphics.Kernel;
 
+using Umbra.WebUi;
+using Umbra.WebUi.Popups;
 using Umbra.Widgets.System;
 
 namespace Umbra.Widgets;
@@ -60,6 +62,30 @@ public abstract class WidgetPopup : IDisposable
 
     protected virtual void OnDisposed() { }
 
+    /// <summary>
+    /// The content as WebUI data, for popups that have a WebUI version. Fills <paramref name="clicks"/> with
+    /// what each clickable entry's path runs. Null (the default) means the popup always draws with ImGui.
+    /// </summary>
+    internal virtual PopupBody? BuildWebUiBody(Dictionary<string, Action> clicks) => null;
+
+    /// <summary>The context menu (right click) of the entry at <paramref name="path"/>, or null for none.</summary>
+    internal virtual IReadOnlyList<MenuEntry>? BuildWebUiContext(string path, Dictionary<string, Action> clicks) => null;
+
+    /// <summary>A control of the WebUI version changed (slider, checkbox, text field). False if unknown.</summary>
+    internal virtual bool OnWebUiValue(string path, global::System.Text.Json.JsonElement value) => false;
+
+    /// <summary>True if <see cref="BuildWebUiBody"/> is implemented.</summary>
+    internal virtual bool HasWebUi => false;
+
+    /// <summary>
+    /// True while this popup is shown by the WebUI popup window. Popups whose ImGui version builds nodes when
+    /// opened skip that work then (set before <see cref="OnOpen"/>, cleared after <see cref="OnClose"/>).
+    /// </summary>
+    protected bool IsWebUi => _web is not null;
+
+    /// <summary>The WebUI popup window showing this popup while it is open; null when drawn with ImGui.</summary>
+    private WebUiPopupHost? _web;
+
     protected virtual void UpdateConfigVariables(ToolbarWidget widget) { }
 
     public virtual IEnumerable<IWidgetConfigVariable> GetConfigVariables() => [];
@@ -114,6 +140,9 @@ public abstract class WidgetPopup : IDisposable
             OnClose();
         }
 
+        _web?.End(this);
+        _web = null;
+
         _opacity     = 0;
         _opacityDest = 0;
         _yOffset     = Toolbar.IsTopAligned ? -32 : 32;
@@ -136,9 +165,11 @@ public abstract class WidgetPopup : IDisposable
         if (!_isOpen) {
             _isOpen      = true;
             _shouldClose = false;
+            _web         = HasWebUi ? Framework.Service<WebUiService>().PopupHost : null;
+            _web?.Begin(this);
             OnPopupOpen?.Invoke();
             OnOpen();
-            _popupNode.ComputeBoundingSize();
+            if (_web is null) _popupNode.ComputeBoundingSize();
         }
 
         bool isAuxWidget = activator.Node.ParentNode?.Id?.StartsWith("aux") ?? false;
@@ -150,6 +181,8 @@ public abstract class WidgetPopup : IDisposable
         _popupNode.ToggleTag("floating", isFloating);
 
         OnUpdate();
+
+        if (_web is not null) return RenderWebUi(_web, activator, isFloating, isDownward);
 
         Size = new(_popupNode.OuterWidth, _popupNode.OuterHeight);
 
@@ -230,11 +263,53 @@ public abstract class WidgetPopup : IDisposable
         return keepOpen;
     }
 
+    /// <summary>
+    /// The WebUI path: the content goes to the popup window (rebuilt at most every 100 ms), which is placed with
+    /// the same alignment as the classic popup once the page has measured the box.
+    /// </summary>
+    private bool RenderWebUi(WebUiPopupHost web, ToolbarWidget activator, bool isFloating, bool isDownward)
+    {
+        string edge = isFloating ? "floating" : isDownward ? "top" : "bottom";
+        web.Update(this, edge, WidgetManager.UseRoundedCornersInPopups, WidgetManager.EnableWidgetPopupShadow);
+
+        if (web.BoxSize is { } box) {
+            Size = box;
+            Position = PopupAlignmentMethod == "Aligned"
+                ? GetPopupPositionAligned(activator, Size)
+                : GetPopupPositionCentered(activator, Size);
+            web.Place(Position, Size);
+        } else {
+            Size = Vector2.Zero;
+        }
+
+        bool keepOpen = !_shouldClose && web.KeepOpen(this);
+
+        if (!keepOpen) {
+            _isOpen      = false;
+            _shouldClose = false;
+            web.End(this);
+            OnClose();
+            OnPopupClose?.Invoke();
+            _web = null;
+        }
+
+        return keepOpen;
+    }
+
     private static bool IsMultiMonitor => ImGui.GetIO().ConfigFlags.HasFlag(ImGuiConfigFlags.ViewportsEnable);
+
+    /// <summary>
+    /// The activator's and its bar's screen rectangles: from the page when the WebUI toolbar shows the widget
+    /// (its Una nodes are not laid out then), else from the nodes.
+    /// </summary>
+    private static (Rect Widget, Rect Bar) GetAnchorRects(ToolbarWidget activator) =>
+        Umbra.WebUi.Bars.WebUiToolbarHost.TryGetAnchor(activator, out Rect widget, out Rect bar)
+            ? (widget, bar)
+            : (activator.Node.Bounds.MarginRect, activator.Node.ParentNode!.ParentNode!.Bounds.MarginRect);
 
     private static Vector2 GetPopupPositionAligned(ToolbarWidget activator, Vector2 size)
     {
-        Rect toolbarBoundingBox = activator.Node.ParentNode!.ParentNode!.Bounds.MarginRect;
+        (Rect activatorRect, Rect toolbarBoundingBox) = GetAnchorRects(activator);
 
         bool  isDownward = IsPopupOpenDownward(activator);
         float popupX     = GetXOffsetsOf(activator, size);
@@ -254,8 +329,8 @@ public abstract class WidgetPopup : IDisposable
 
         if (activator.Node.ParentNode!.ParentNode!.ClassList.Contains("vertical")) {
             popupY = isDownward
-                ? activator.Node.Bounds.MarginRect.Y2
-                : activator.Node.Bounds.MarginRect.Y1 - size.Y;
+                ? activatorRect.Y2
+                : activatorRect.Y1 - size.Y;
         }
 
         return new(popupX, popupY);
@@ -264,7 +339,7 @@ public abstract class WidgetPopup : IDisposable
     private static float GetXOffsetsOf(ToolbarWidget activator, Vector2 size)
     {
         string toolbarColumnId      = activator.Node.ParentNode!.Id!;
-        Rect   activatorBoundingBox = activator.Node.Bounds.MarginRect;
+        Rect   activatorBoundingBox = GetAnchorRects(activator).Widget;
 
         if (toolbarColumnId.StartsWith("aux")) {
             if (activator.Node.ParentNode.ParentNode!.ClassList.Contains("left-aligned")) {
@@ -295,9 +370,8 @@ public abstract class WidgetPopup : IDisposable
 
     private static Vector2 GetPopupPositionCentered(ToolbarWidget activator, Vector2 size)
     {
-        float actX    = activator.Node.Bounds.MarginRect.X1 + (activator.Node.OuterWidth / 2);
-        Rect  aBounds = activator.Node.Bounds.MarginRect;
-        Rect  tBounds = activator.Node.ParentNode!.ParentNode!.Bounds.MarginRect;
+        (Rect aBounds, Rect tBounds) = GetAnchorRects(activator);
+        float actX    = aBounds.X1 + (aBounds.Width / 2);
 
         bool  isVertical  = activator.Node.ParentNode!.ParentNode!.ClassList.Contains("vertical");
         bool  isDownward  = IsPopupOpenDownward(activator);
@@ -326,7 +400,7 @@ public abstract class WidgetPopup : IDisposable
     {
         if (activator.Node.ParentNode?.Id?.StartsWith("aux") ?? false) {
             var h = ImGui.GetMainViewport().WorkPos.Y + (ImGui.GetMainViewport().WorkSize.Y / 2);
-            var y = activator.Node.Bounds.MarginRect.Y1 + activator.Node.OuterHeight;
+            var y = GetAnchorRects(activator).Widget.Y2;
 
             return y < h;
         }

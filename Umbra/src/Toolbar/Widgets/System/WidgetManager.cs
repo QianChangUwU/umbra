@@ -303,6 +303,13 @@ internal sealed partial class WidgetManager : IDisposable
     [OnTick(interval: 33)]
     private void OnUpdateWidgets()
     {
+        long t0 = Umbra.WebUi.Bars.ToolbarProbe.Start();
+        OnUpdateWidgetsCore();
+        Umbra.WebUi.Bars.ToolbarProbe.EndUpdate(t0);
+    }
+
+    private void OnUpdateWidgetsCore()
+    {
         byte jobId = Player.JobId;
 
         if (UseJobAssociatedProfiles && jobId != _lastJobId && ActiveProfile != JobToProfileName[jobId]) {

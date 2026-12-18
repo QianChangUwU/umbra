@@ -466,3 +466,7 @@ fabric.properties
 
 # Android studio 3.1+ serialized cache file
 .idea/caches/build_file_checksums.ser
+
+# Umbra WebUI build output and dependencies
+Umbra/UIRoot/
+Umbra/UI/node_modules/

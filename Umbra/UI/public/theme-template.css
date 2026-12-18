@@ -1,0 +1,188 @@
+/*
+ * Umbra WebUI 主题模板 / theme template
+ * ============================================================================================================
+ * 用法：把需要的部分复制到上一级的 theme.css（pluginConfigs/Umbra/WebUI/theme.css）里改。theme.css 作用于所有
+ * WebUI 窗口（工具栏、弹出层、设置窗口、组件配置窗口），排在内置样式之后，保存后自动生效。
+ * 这个模板每次启动都会重写，不要直接改它。
+ *
+ * 预览：设置 → 界面样式 → “生成总览页”，然后用浏览器打开 overview.html。改 theme.css 后刷新浏览器即可。
+ *
+ * 层叠顺序（后面的覆盖前面的）：
+ *   1. 内置样式（template/umbra-base.css）
+ *   2. Umbra 颜色主题 → --umbra-c-* 变量（“WebUI 配色跟随 Umbra 颜色主题”关闭时不推送，使用下面的默认值）
+ *   3. 新版界面主题（界面样式页选的内置主题或 themes/ 里的文件）
+ *   4. theme.css（本文件的用途）
+ *   5. 界面样式页里写的工具栏 CSS（跟配置文件保存，只作用于工具栏）
+ *
+ * 可用的选择器前缀：
+ *   html[data-umbra-theme="yorha-dark"]  当前 Umbra 颜色主题（名字转成小写短横线；不跟随时为 "webui"）
+ *   .umbra-window / .umbra-popup-root / .umbra-live-root  分别是设置类窗口、弹出层、工具栏页面的根
+ *
+ * 性能提示：持续动画（animation、transition 循环）会让 CEF 一直重画，增加 CPU 占用；backdrop-filter 在
+ * 透明窗口上无效。
+ */
+
+/* ============================================================================================================
+ * 1. 页面变量：改这些最省事，设置窗口和对话框都用它们。
+ * ============================================================================================================ */
+:root {
+  /* --umbra-font: "Microsoft YaHei UI", "Segoe UI", sans-serif; */
+  /* --umbra-font-size: 13px; */
+  /* --umbra-radius: 8px;                 窗口圆角 */
+
+  /* --umbra-text: …;                     正文 */
+  /* --umbra-text-muted: …;               说明文字 */
+  /* --umbra-text-bright: …;              强调文字 */
+  /* --umbra-bg: …;                       窗口背景 */
+  /* --umbra-bg-raised: …;                卡片、按钮背景 */
+  /* --umbra-bg-sunken: …;                标签栏、页脚、对话框标题 */
+  /* --umbra-border: …;                   边框 */
+  /* --umbra-accent: …;                   强调色（选中、开关、主按钮） */
+  /* --umbra-accent-soft: …;              选中项底色 */
+  /* --umbra-on-accent: …;                强调色上的文字和开关圆点 */
+  /* --umbra-title-bg: linear-gradient(…); 窗口标题栏 */
+  /* --umbra-title-text: …; */
+  /* --umbra-title-border: …; */
+  /* --umbra-close-x: …;                  关闭按钮 × */
+  /* --umbra-close-hover: …; */
+  /* --umbra-input-bg: …; --umbra-input-bg-hover: …; --umbra-input-border: …; */
+  /* --umbra-input-border-hover: …; --umbra-input-text: …; */
+  /* --umbra-danger: …; --umbra-warning: …; --umbra-shadow: …; */
+  /* --umbra-scrollbar-size: 10px; --umbra-scrollbar-thumb: …; --umbra-scrollbar-thumb-hover: …; */
+}
+
+/* ============================================================================================================
+ * 2. Umbra 颜色主题变量 --umbra-c-*：和经典界面共用同一套颜色（右边是 Umbra 内置主题的值）。
+ *    在这里覆盖只影响 WebUI，不影响经典窗口。弹出层和工具栏直接用这些变量。
+ * ============================================================================================================ */
+:root {
+  /* Input */
+  /* --umbra-c-input-background: rgb(21, 21, 21); */
+  /* --umbra-c-input-background-disabled: rgba(28, 28, 28, 0.878); */
+  /* --umbra-c-input-background-hover: rgb(33, 32, 33); */
+  /* --umbra-c-input-border: rgb(64, 64, 64); */
+  /* --umbra-c-input-border-disabled: rgba(48, 48, 48, 0.753); */
+  /* --umbra-c-input-border-hover: rgb(112, 112, 112); */
+  /* --umbra-c-input-text: rgb(208, 208, 208); */
+  /* --umbra-c-input-text-disabled: rgba(100, 100, 100, 0.627); */
+  /* --umbra-c-input-text-hover: rgb(255, 255, 255); */
+  /* --umbra-c-input-text-muted: rgba(130, 130, 130, 0.627); */
+  /* --umbra-c-input-text-outline: rgba(0, 0, 0, 0.753); */
+  /* --umbra-c-input-text-outline-disabled: rgba(0, 0, 0, 0.753); */
+  /* --umbra-c-input-text-outline-hover: rgb(0, 0, 0); */
+  /* Toolbar */
+  /* --umbra-c-toolbar-background1: rgb(47, 46, 47); */
+  /* --umbra-c-toolbar-background2: rgb(26, 26, 26); */
+  /* --umbra-c-toolbar-border: rgb(72, 72, 72); */
+  /* --umbra-c-toolbar-inactive-background1: rgba(31, 31, 31, 0.753); */
+  /* --umbra-c-toolbar-inactive-background2: rgba(23, 23, 23, 0.753); */
+  /* --umbra-c-toolbar-inactive-border: rgba(45, 45, 45, 0.627); */
+  /* Widget */
+  /* --umbra-c-widget-background: rgb(16, 16, 16); */
+  /* --umbra-c-widget-background-disabled: rgb(44, 44, 44); */
+  /* --umbra-c-widget-background-hover: rgb(47, 47, 47); */
+  /* --umbra-c-widget-border: rgb(72, 72, 72); */
+  /* --umbra-c-widget-border-disabled: rgb(72, 72, 72); */
+  /* --umbra-c-widget-border-hover: rgb(138, 138, 138); */
+  /* --umbra-c-widget-popup-background: rgb(16, 16, 16); */
+  /* --umbra-c-widget-popup-background-gradient1: rgb(47, 46, 47); */
+  /* --umbra-c-widget-popup-background-gradient2: rgb(26, 26, 26); */
+  /* --umbra-c-widget-popup-border: rgb(72, 72, 72); */
+  /* --umbra-c-widget-popup-menu-background-hover: rgba(128, 47, 23, 0.502); */
+  /* --umbra-c-widget-popup-menu-text: rgb(208, 208, 208); */
+  /* --umbra-c-widget-popup-menu-text-disabled: rgb(128, 128, 128); */
+  /* --umbra-c-widget-popup-menu-text-hover: rgb(255, 255, 255); */
+  /* --umbra-c-widget-popup-menu-text-muted: rgb(176, 176, 176); */
+  /* --umbra-c-widget-popup-menu-text-outline: rgba(0, 0, 0, 0.627); */
+  /* --umbra-c-widget-popup-menu-text-outline-disabled: rgba(0, 0, 0, 0.188); */
+  /* --umbra-c-widget-popup-menu-text-outline-hover: rgba(0, 0, 0, 0.627); */
+  /* --umbra-c-widget-text: rgb(208, 208, 208); */
+  /* --umbra-c-widget-text-disabled: rgba(130, 130, 130, 0.627); */
+  /* --umbra-c-widget-text-hover: rgb(255, 255, 255); */
+  /* --umbra-c-widget-text-muted: rgb(144, 144, 144); */
+  /* --umbra-c-widget-text-outline: rgba(0, 0, 0, 0.753); */
+  /* Window */
+  /* --umbra-c-window-accent-color: rgb(185, 142, 76); */
+  /* --umbra-c-window-background: rgb(33, 32, 33); */
+  /* --umbra-c-window-background-light: rgb(41, 40, 41); */
+  /* --umbra-c-window-border: rgb(72, 72, 72); */
+  /* --umbra-c-window-scrollbar-thumb: rgb(72, 72, 72); */
+  /* --umbra-c-window-scrollbar-thumb-active: rgb(144, 144, 144); */
+  /* --umbra-c-window-scrollbar-thumb-hover: rgb(128, 128, 128); */
+  /* --umbra-c-window-scrollbar-track: rgb(33, 32, 33); */
+  /* --umbra-c-window-text: rgb(220, 220, 220); */
+  /* --umbra-c-window-text-disabled: rgba(100, 100, 100, 0.627); */
+  /* --umbra-c-window-text-light: rgb(255, 255, 255); */
+  /* --umbra-c-window-text-muted: rgba(132, 132, 132, 0.69); */
+  /* --umbra-c-window-text-outline: rgba(0, 0, 0, 0.271); */
+  /* --umbra-c-window-titlebar-background: rgb(16, 16, 16); */
+  /* --umbra-c-window-titlebar-border: rgb(64, 64, 64); */
+  /* --umbra-c-window-titlebar-close-button: rgb(16, 16, 16); */
+  /* --umbra-c-window-titlebar-close-button-border: rgb(64, 64, 64); */
+  /* --umbra-c-window-titlebar-close-button-hover: rgb(144, 64, 48); */
+  /* --umbra-c-window-titlebar-close-button-x: rgb(208, 208, 208); */
+  /* --umbra-c-window-titlebar-close-button-x-hover: rgb(255, 255, 255); */
+  /* --umbra-c-window-titlebar-close-button-x-outline: rgb(0, 0, 0); */
+  /* --umbra-c-window-titlebar-gradient1: rgb(47, 46, 47); */
+  /* --umbra-c-window-titlebar-gradient2: rgb(26, 26, 26); */
+  /* --umbra-c-window-titlebar-text: rgb(208, 208, 208); */
+  /* --umbra-c-window-titlebar-text-outline: rgba(0, 0, 0, 0.753); */
+  /* --umbra-c-on-accent: 由强调色亮度算出（白色或深色）; */
+}
+
+/* ============================================================================================================
+ * 3. 类名速查
+ * ============================================================================================================
+ * 窗口      .umbra-window  .umbra-window-header  .umbra-window-title  .umbra-window-close  .umbra-window-footer
+ * 设置      .umbra-settings-tabs  .umbra-settings-tab(.is-active)  .umbra-settings-content
+ * 表单      .umbra-form-nav  .umbra-form-nav-item  .umbra-form-section  .umbra-field  .umbra-field-label
+ *           .umbra-field-description  .umbra-toggle(.is-on)  .umbra-select  .umbra-input  .umbra-slider  .umbra-number
+ * 按钮      .umbra-button(.is-primary / .is-danger / .is-quiet)
+ * 对话框    .umbra-dialog  .umbra-dialog-header  .umbra-dialog-footer
+ * 弹出层    .umbra-popup-root  .umbra-popup-box(.has-shadow)
+ *   菜单    .umbra-menu  .umbra-menu-button  .umbra-menu-icon  .umbra-menu-text  .umbra-menu-alt  .umbra-menu-header
+ *           .umbra-menu-separator  .umbra-menu-group
+ *   套装    .umbra-gs  .umbra-gs-header  .umbra-gs-group-title  .umbra-gs-button  .umbra-gs-button-name  .umbra-gs-button-ilvl
+ *   音量    .umbra-vol  .umbra-vol-channel  .umbra-vol-slider  .umbra-vol-preset  .umbra-vol-option
+ *   天气    .umbra-weather  .umbra-weather-header  .umbra-weather-item
+ *   搭档    .umbra-companion  .umbra-companion-header  .umbra-companion-button  .umbra-companion-action
+ * 工具栏    #Toolbar(.top/.bottom/.is-hidden)  #Toolbar > .bg  .aux-bar  [data-bar-id="…"]
+ *           .ui-widget-standard(.decorated)  [data-widget="Clock"]  [data-widget-id="…"]  .una-text  .dtr-bar-entry
+ *           工具栏的颜色和尺寸来自 Una 节点的内联样式，覆盖时要加 !important。
+ */
+
+/* ============================================================================================================
+ * 4. 示例（去掉注释即可试用）
+ * ============================================================================================================ */
+
+/* 方角窗口和弹出层（YoRHa 主题内置就是这样） */
+/*
+body *:not(.umbra-live-root, .umbra-live-root *) { border-radius: 0 !important; }
+*/
+
+/* 换字体 */
+/*
+:root { --umbra-font: "Sarasa UI SC", "Microsoft YaHei UI", sans-serif; --umbra-font-size: 14px; }
+*/
+
+/* 只在某个颜色主题下生效：Clear Blue 主题时设置窗口不透明 */
+/*
+html[data-umbra-theme="clear-blue"] .umbra-window { background: rgb(24, 44, 88); }
+*/
+
+/* 弹出菜单：悬停项用强调色描边，去掉文字描边 */
+/*
+.umbra-menu-button:hover { box-shadow: inset 0 0 0 1px var(--umbra-accent); }
+.umbra-menu-text { text-shadow: none; }
+*/
+
+/* 套装切换器：按钮更紧凑 */
+/*
+.umbra-gs-button { margin-bottom: 2px; }
+.umbra-gs-button-name { font-size: 12px; }
+*/
+
+/* 设置窗口：选中的标签用强调色左边线 */
+/*
+.umbra-settings-tab.is-active { box-shadow: inset 3px 0 0 var(--umbra-accent); }
+*/

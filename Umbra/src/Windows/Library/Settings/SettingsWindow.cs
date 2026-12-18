@@ -15,9 +15,15 @@ public class SettingsWindow : Window
     private Node TabBarNode  => RootNode.QuerySelector(".tab-bar > .button-list")!;
     private Node ContentNode => RootNode.QuerySelector("#tab-content")!;
 
-    private List<SettingsWindowModule> Modules { get; } = InitializeModules();
+    private List<SettingsWindowModule> Modules { get; } = DiscoverModules();
 
     private SettingsWindowModule? ActiveModule { get; set; }
+
+    /// <summary>
+    /// The tab to show first. Used when the WebUI settings window sends the user to a tab that only
+    /// exists here.
+    /// </summary>
+    internal string? InitialTabId { get; init; }
 
     protected override void OnOpen()
     {
@@ -34,7 +40,7 @@ public class SettingsWindow : Window
             CreateMainTab(module.Name, module.Id);
         }
 
-        SwitchActiveMainTab(Modules.First().Id);
+        SwitchActiveMainTab(Modules.Any(m => m.Id == InitialTabId) ? InitialTabId! : Modules.First().Id);
 
         RootNode.QuerySelector(".ui-window-footer .logo")!.OnRightClick += _ => {
             DrawingLib.ShowDebugWindow = !DrawingLib.ShowDebugWindow;
@@ -82,12 +88,12 @@ public class SettingsWindow : Window
     /// <summary>
     /// Loads all settings window modules from the loaded assemblies.
     /// </summary>
-    private static List<SettingsWindowModule> InitializeModules()
+    internal static List<SettingsWindowModule> DiscoverModules()
     {
         List<SettingsWindowModule> modules = [];
 
         foreach (var assembly in Framework.Assemblies) {
-            modules.AddRange(InitializeModules(assembly));
+            modules.AddRange(DiscoverModules(assembly));
         }
 
         return modules.OrderBy(m => m.Order).ToList();
@@ -96,7 +102,7 @@ public class SettingsWindow : Window
     /// <summary>
     /// Loads all settings window modules from the given assembly.
     /// </summary>
-    private static List<SettingsWindowModule> InitializeModules(Assembly assembly)
+    private static List<SettingsWindowModule> DiscoverModules(Assembly assembly)
     {
         var types = assembly.GetTypes().Where(c =>
             c is { IsClass: true, IsAbstract: false } && c.IsSubclassOf(typeof(SettingsWindowModule)));

@@ -24,8 +24,23 @@ internal sealed partial class VolumeWidgetPopup : WidgetPopup
 
     private bool _isBound;
 
+    /// <summary>The channels: id, volume / mute / "play in background" config names.</summary>
+    private static readonly (string Id, string Volume, string Mute, string Bg)[] ChannelDefs = [
+        ("Master", "SoundMaster", "IsSndMaster", "IsSoundAlways"),
+        ("BGM", "SoundBgm", "IsSndBgm", "IsSoundBgmAlways"),
+        ("SFX", "SoundSe", "IsSndSe", "IsSoundSeAlways"),
+        ("VOC", "SoundVoice", "IsSndVoice", "IsSoundVoiceAlways"),
+        ("AMB", "SoundEnv", "IsSndEnv", "IsSoundEnvAlways"),
+        ("SYS", "SoundSystem", "IsSndSystem", "IsSoundSystemAlways"),
+        ("PERF", "SoundPerform", "IsSndPerform", "IsSoundPerformAlways"),
+    ];
+
+    private static readonly string[] OptionConfigs = ["SoundChocobo", "SoundFieldBattle", "SoundHousing"];
+
     protected override void OnUpdate()
     {
+        if (IsWebUi) return;
+
         foreach (var channel in _channels) {
             channel.Node.Style.IsVisible = channel.Name switch {
                 "BGM"  => ShowBgm,
@@ -75,20 +90,18 @@ internal sealed partial class VolumeWidgetPopup : WidgetPopup
 
     protected override void OnOpen()
     {
+        // The WebUI version (VolumeWidgetPopup.WebUi.cs) reads the game config directly: no nodes.
+        if (IsWebUi) {
+            ForcePresetSync();
+            return;
+        }
+
         if (!_isBound) {
             _isBound = true;
-            BindChannelWidget("Master", "SoundMaster", "IsSndMaster", "IsSoundAlways");
-            BindChannelWidget("BGM", "SoundBgm", "IsSndBgm", "IsSoundBgmAlways");
-            BindChannelWidget("SFX", "SoundSe", "IsSndSe", "IsSoundSeAlways");
-            BindChannelWidget("VOC", "SoundVoice", "IsSndVoice", "IsSoundVoiceAlways");
-            BindChannelWidget("AMB", "SoundEnv", "IsSndEnv", "IsSoundEnvAlways");
-            BindChannelWidget("SYS", "SoundSystem", "IsSndSystem", "IsSoundSystemAlways");
-            BindChannelWidget("PERF", "SoundPerform", "IsSndPerform", "IsSoundPerformAlways");
+            foreach (var def in ChannelDefs) BindChannelWidget(def.Id, def.Volume, def.Mute, def.Bg);
 
             Node optionsList = Node.QuerySelector(".options-list")!;
-            optionsList.AppendChild(CreateToggleOption("SoundChocobo"));
-            optionsList.AppendChild(CreateToggleOption("SoundFieldBattle"));
-            optionsList.AppendChild(CreateToggleOption("SoundHousing"));
+            foreach (string option in OptionConfigs) optionsList.AppendChild(CreateToggleOption(option));
 
             Node.QuerySelector("#btn-rename-preset")!.OnClick += ShowRenamePresetPopup;
 
@@ -117,32 +130,12 @@ internal sealed partial class VolumeWidgetPopup : WidgetPopup
         Node muteButton = node.QuerySelector(".mute-button")!;
         Node bgButton   = node.QuerySelector(".bg-button")!;
 
-        muteButton.OnClick += _ => {
-            _gameConfig.System.Set(muteConfigName, !_gameConfig.System.GetBool(muteConfigName));
-            SetPresetMute(muteConfigName, _gameConfig.System.GetBool(muteConfigName));
-        };
-        muteButton.OnRightClick += _ => {
-            _gameConfig.System.Set(muteConfigName, !_gameConfig.System.GetBool(muteConfigName));
-            SetPresetMute(muteConfigName, _gameConfig.System.GetBool(muteConfigName));
-        };
-        bgButton.OnClick += _ => {
-            _gameConfig.System.Set(bgConfigName, !_gameConfig.System.GetBool(bgConfigName));
-            SetPresetBg(bgConfigName, _gameConfig.System.GetBool(bgConfigName));
-        };
-        bgButton.OnRightClick += _ => {
-            _gameConfig.System.Set(bgConfigName, !_gameConfig.System.GetBool(bgConfigName));
-            SetPresetBg(bgConfigName, _gameConfig.System.GetBool(bgConfigName));
-        };
+        muteButton.OnClick      += _ => ToggleMute(muteConfigName);
+        muteButton.OnRightClick += _ => ToggleMute(muteConfigName);
+        bgButton.OnClick        += _ => ToggleBg(bgConfigName);
+        bgButton.OnRightClick   += _ => ToggleBg(bgConfigName);
 
-        node.QuerySelector<VerticalSliderNode>(".slider")!.OnValueChanged += value => {
-            _gameConfig.System.Set(volumeConfigName, (uint)value);
-            SetPresetVolume(volumeConfigName, value);
-
-            if (_gameConfig.System.GetBool(muteConfigName)) {
-                _gameConfig.System.Set(muteConfigName, false);
-                SetPresetMute(muteConfigName, false);
-            }
-        };
+        node.QuerySelector<VerticalSliderNode>(".slider")!.OnValueChanged += value => SetVolume(volumeConfigName, muteConfigName, value);
 
         _channels.Add(
             new() {
@@ -166,12 +159,40 @@ internal sealed partial class VolumeWidgetPopup : WidgetPopup
                 : null
         );
 
-        node.OnValueChanged += v => {
-            _gameConfig.System.Set(configName, v);
-            SetPresetConfig(configName, v);
-        };
+        node.OnValueChanged += v => SetOption(configName, v);
 
         return node;
+    }
+
+    // Changes made by the classic nodes and the WebUI version alike.
+
+    private void ToggleMute(string muteConfigName)
+    {
+        _gameConfig.System.Set(muteConfigName, !_gameConfig.System.GetBool(muteConfigName));
+        SetPresetMute(muteConfigName, _gameConfig.System.GetBool(muteConfigName));
+    }
+
+    private void ToggleBg(string bgConfigName)
+    {
+        _gameConfig.System.Set(bgConfigName, !_gameConfig.System.GetBool(bgConfigName));
+        SetPresetBg(bgConfigName, _gameConfig.System.GetBool(bgConfigName));
+    }
+
+    private void SetVolume(string volumeConfigName, string muteConfigName, int value)
+    {
+        _gameConfig.System.Set(volumeConfigName, (uint)value);
+        SetPresetVolume(volumeConfigName, value);
+
+        if (_gameConfig.System.GetBool(muteConfigName)) {
+            _gameConfig.System.Set(muteConfigName, false);
+            SetPresetMute(muteConfigName, false);
+        }
+    }
+
+    private void SetOption(string configName, bool value)
+    {
+        _gameConfig.System.Set(configName, value);
+        SetPresetConfig(configName, value);
     }
 
     private FontAwesomeIcon GetVolumeIcon(string volumeConfigName, string muteConfigName)

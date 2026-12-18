@@ -43,4 +43,34 @@
     <ItemGroup>
       <PackageReference Include="System.Reflection.MetadataLoadContext" Version="9.0.4" />
     </ItemGroup>
+
+    <!--
+        WebUI frontend (Umbra/UI, Vite + React). Built into Umbra/UIRoot and copied next to the DLL,
+        where Soil's WebView serves it through a virtual host. Pass -p:SkipWebUi=true to skip.
+    -->
+    <PropertyGroup>
+        <DefaultItemExcludes>$(DefaultItemExcludes);UI\**;UIRoot\**</DefaultItemExcludes>
+        <WebUiDir>$(MSBuildProjectDirectory)\UI\</WebUiDir>
+        <WebUiOut>$(MSBuildProjectDirectory)\UIRoot\</WebUiOut>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <WebUiSource Include="UI\src\**\*;UI\index.html;UI\overview.html;UI\vite.config.ts;UI\vite.overview.config.ts;UI\public\**\*;UI\tsconfig.json;UI\package.json;UI\package-lock.json;images\logo.png" />
+    </ItemGroup>
+
+    <Target Name="UmbraWebUiInstall" BeforeTargets="UmbraWebUiBuild" Condition="'$(SkipWebUi)' != 'true' And !Exists('$(WebUiDir)node_modules')">
+        <Exec Command="npm ci --no-audit --no-fund" WorkingDirectory="$(WebUiDir)" />
+    </Target>
+
+    <Target Name="UmbraWebUiBuild" BeforeTargets="BeforeBuild" Condition="'$(SkipWebUi)' != 'true'" Inputs="@(WebUiSource)" Outputs="$(WebUiOut)index.html">
+        <Exec Command="npm run build" WorkingDirectory="$(WebUiDir)" />
+    </Target>
+
+    <Target Name="UmbraWebUiCopy" AfterTargets="CopyFilesToOutputDirectory" Condition="Exists('$(WebUiOut)index.html')">
+        <ItemGroup>
+            <WebUiOutput Include="$(WebUiOut)**\*" />
+        </ItemGroup>
+        <RemoveDir Directories="$(OutDir)UIRoot" />
+        <Copy SourceFiles="@(WebUiOutput)" DestinationFiles="@(WebUiOutput->'$(OutDir)UIRoot\%(RecursiveDir)%(Filename)%(Extension)')" />
+    </Target>
 </Project>

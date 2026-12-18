@@ -102,6 +102,7 @@ internal sealed class UmbraBindings : IDisposable
 
     private void OpenSettingsWindow()
     {
+        if (Framework.Service<Umbra.WebUi.WebUiService>().TryOpenSettings()) return;
         _windowManager.Present("UmbraSettings", new SettingsWindow());
     }
 
@@ -117,7 +118,13 @@ internal sealed class UmbraBindings : IDisposable
     {
         switch (command.ToLower()) {
             case "/umbra":
-                _windowManager.Present("UmbraSettings", new SettingsWindow());
+                // "/umbra classic" always opens the classic window (e.g. to compare, or if the WebUI misbehaves).
+                if (args.Trim().Equals("classic", StringComparison.OrdinalIgnoreCase)) {
+                    _windowManager.Present("UmbraSettings", new SettingsWindow());
+                    break;
+                }
+
+                OpenSettingsWindow();
                 break;
             case "/umbra-toggle":
                 string arg  = args.Trim();

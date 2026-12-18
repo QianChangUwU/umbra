@@ -66,14 +66,12 @@ internal sealed class MainMenuWidget(
         Popup.DesaturateMenuIcons = GetConfigValue<bool>("DesaturateMenuIcons");
 
         if (Popup.IsOpen && _category != null) {
-            var showItemIcons = GetConfigValue<bool>("ShowItemIcons");
-
             foreach (var item in _category.Items) {
                 if (!_buttons.TryGetValue(item.Id, out var button)) continue;
 
                 button.IsDisabled = item.IsDisabled;
                 button.AltText    = string.IsNullOrEmpty(item.ShortKey) ? " " : item.ShortKey;
-                button.Icon       = showItemIcons || item.Icon is SeIconChar ? item.Icon : null;
+                button.Icon       = ItemIcon(item);
                 button.IconColor  = item.IconColor != null ? new(item.IconColor.Value) : null;
                 button.SortIndex  = item.SortIndex;
             }
@@ -148,7 +146,9 @@ internal sealed class MainMenuWidget(
                     IsVisible         = true,
                     Label             = item.Name,
                     AltText           = item.ShortKey,
-                    Icon              = item.Icon,
+                    // Same rule as OnUpdate: the WebUI popup reads the buttons before the first update runs, and
+                    // would show game icons for a frame even with "ShowItemIcons" off.
+                    Icon              = ItemIcon(item),
                     IconColor         = item.IconColor != null ? new(item.IconColor.Value) : null,
                     IsDisabled        = item.IsDisabled,
                     SortIndex         = item.SortIndex,
@@ -166,6 +166,10 @@ internal sealed class MainMenuWidget(
                 break;
         }
     }
+
+    /// <summary>The item's icon if "ShowItemIcons" is on; Dalamud glyph entries always keep theirs.</summary>
+    private object? ItemIcon(MainMenuItem item) =>
+        GetConfigValue<bool>("ShowItemIcons") || item.Icon is SeIconChar ? item.Icon : null;
 
     private void OnItemRemoved(MainMenuItem item)
     {

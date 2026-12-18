@@ -1,0 +1,25 @@
+/* The overview gallery (not the views). The views keep their own page styles inside the frames. */
+html.ov-gallery-page, html.ov-gallery-page body, html.ov-gallery-page #root { height: auto; min-height: 100%; overflow: auto; }
+html.ov-gallery-page body { background: #1b1c20; color: #ddd; }
+
+.ov-gallery { padding: 16px 24px 40px; min-height: 100vh; box-sizing: border-box; }
+.ov-gallery h1 { margin: 0 0 4px; font-size: 20px; }
+.ov-gallery h2 { margin: 28px 0 10px; font-size: 15px; font-weight: 600; }
+.ov-muted { margin: 0; font-size: 12px; opacity: 0.7; }
+.ov-header { display: flex; align-items: flex-end; gap: 20px; flex-wrap: wrap; }
+.ov-header > div { flex: 1; min-width: 320px; }
+.ov-header label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.ov-header select { min-width: 200px; padding: 4px 6px; }
+
+.ov-backdrop-dark { background: #141416; }
+.ov-backdrop-light { background: #e9e9ec; color: #222; }
+.ov-backdrop-checker { background: repeating-conic-gradient(#3a3a3e 0 25%, #2a2a2e 0 50%) 0 0 / 24px 24px; }
+.ov-backdrop-scene { background: linear-gradient(160deg, #3d4a3a 0%, #5b5a46 35%, #6d7b8c 70%, #2d3440 100%); }
+
+.ov-gallery iframe { display: block; border: 0; background: transparent; }
+.ov-frame-toolbar { width: 100%; height: 160px; outline: 1px dashed rgba(128, 128, 128, 0.4); }
+.ov-frame-settings { width: 1100px; height: 700px; max-width: 100%; }
+.ov-frame-popup { width: 420px; height: 420px; }
+.ov-popups { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: flex-start; }
+.ov-popup { margin: 0; }
+.ov-popup figcaption { font-size: 12px; opacity: 0.75; margin: 0 0 2px 32px; }
