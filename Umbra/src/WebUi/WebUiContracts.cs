@@ -14,6 +14,12 @@ internal static class WebUiContracts
     public const string ChannelUserTheme = "umbra.userTheme";
     public const string ChannelWebTheme  = "umbra.webTheme";
 
+    /// <summary>
+    /// Umbra's configured fonts as CSS for every WebUI window (<see cref="Bars.LiveFont"/> list), so menus,
+    /// settings and the toolbar all render with the same font as the classic windows.
+    /// </summary>
+    public const string ChannelFonts = "umbra.fonts";
+
     /// <summary>Settings window: the theme folder, { folder, themeFile, overview } (overview: last export or "").</summary>
     public const string ChannelThemeKit = "theme.kit";
 

@@ -186,7 +186,7 @@ internal sealed class WebUiToolbarHost : IDisposable
     private static readonly FontId[] FontSlots = [FontId.Default, FontId.Monospace, FontId.Emphasis];
 
     /// <summary>The user's font choices for the slots the toolbar uses (Una font ids 0, 1, 3).</summary>
-    private static List<LiveFont> Fonts()
+    internal static List<LiveFont> Fonts()
     {
         var             fonts = Framework.Service<UmbraFonts>();
         List<LiveFont> list  = new(FontSlots.Length);

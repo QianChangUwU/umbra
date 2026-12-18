@@ -43,6 +43,10 @@ internal sealed class WebUiWindow : IUmbraWebWindow
         // The user's theme file, now and whenever it is saved.
         PushUserTheme();
         PushWebTheme();
+
+        // Fonts are a global setting: keep every window (toolbar, menus, settings) in sync with it.
+        PushFonts();
+        ConfigManager.CvarChanged += OnCvarChanged;
         Theming.WebUiThemeKit.CssChanged   += PushUserTheme;
         Theming.WebUiThemeKit.ThemeChanged += PushWebTheme;
         OnCommand(WebUiContracts.CommandClipboardSet, p => {
@@ -114,6 +118,14 @@ internal sealed class WebUiWindow : IUmbraWebWindow
     private void PushUserTheme() =>
         SetState(WebUiContracts.ChannelUserTheme, new Dictionary<string, string> { ["css"] = Theming.WebUiThemeKit.Css }, WebUiJson.Default.DictionaryStringString);
 
+    private void PushFonts() =>
+        SetState(WebUiContracts.ChannelFonts, Bars.WebUiToolbarHost.Fonts(), WebUiJson.Default.ListLiveFont);
+
+    private void OnCvarChanged(string name)
+    {
+        if (name.StartsWith("Font.", StringComparison.Ordinal)) PushFonts();
+    }
+
     private void PushWebTheme() =>
         SetState(WebUiContracts.ChannelWebTheme, new Dictionary<string, string> {
             ["id"]  = Theming.WebUiThemeKit.ThemeId,
@@ -124,6 +136,7 @@ internal sealed class WebUiWindow : IUmbraWebWindow
     {
         if (_disposed) return;
         _disposed    =  true;
+        ConfigManager.CvarChanged         -= OnCvarChanged;
         Theming.WebUiThemeKit.CssChanged   -= PushUserTheme;
         Theming.WebUiThemeKit.ThemeChanged -= PushWebTheme;
         _web.Closed -= OnClosed;

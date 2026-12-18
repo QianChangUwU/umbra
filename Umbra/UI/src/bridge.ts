@@ -11,6 +11,8 @@ export const Channels = {
   toolbarCss: 'toolbar.css',
   /** The user's theme file (pluginConfigs/Umbra/WebUI/theme.css) as { css }: every window. */
   userTheme: 'umbra.userTheme',
+  /** Umbra's configured fonts (LiveFont[]): every window. */
+  fonts: 'umbra.fonts',
   /** Settings: { folder, themeFile, overview } of the theme folder. */
   themeKit: 'theme.kit',
 } as const;

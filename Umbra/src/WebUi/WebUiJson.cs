@@ -26,6 +26,7 @@ namespace Umbra.WebUi;
 [JsonSerializable(typeof(Popups.PopupContent))]
 [JsonSerializable(typeof(Bars.LiveToolbar))]
 [JsonSerializable(typeof(Bars.ToolbarCssState))]
+[JsonSerializable(typeof(List<Bars.LiveFont>))]
 [JsonSerializable(typeof(int))]
 [JsonSerializable(typeof(uint))]
 [JsonSerializable(typeof(float))]

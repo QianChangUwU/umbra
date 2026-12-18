@@ -115,7 +115,8 @@ function hideShift(el: Element, zoom: number): [number, number] {
 
 /**
  * Umbra's font choices as CSS: --una-font-<id> for each slot (Una font ids), loading font files from ufont/<id>.
- * The text in a slot follows the user's font setting, as in Una.
+ * The text in a slot follows the user's font setting, as in Una. The same data is applied globally by
+ * lib/fonts.ts (main.tsx); the toolbar uses its own copy tied to the snapshot so the root styles stay local.
  */
 function FontFaces({ fonts }: { fonts?: LiveFont[] | null }) {
   if (!fonts?.length) return null;
