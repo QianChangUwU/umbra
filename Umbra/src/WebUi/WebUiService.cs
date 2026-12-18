@@ -31,21 +31,21 @@ internal sealed class WebUiService : IDisposable
     private WebUiWidgetEditor?       _widgetEditor;
 
     /// <summary>
-    /// On by default: the settings window and the widget instance editor open in the WebUI. Off, or without
-    /// WebView, everything uses the classic windows.
+    /// Off by default: the settings window and the widget instance editor open in the classic windows unless the
+    /// user turns this on (or WebView is unavailable).
     /// </summary>
     [ConfigVariable("WebUi.Enabled", "General", "Experimental")]
-    public static bool Enabled { get; set; } = true;
+    public static bool Enabled { get; set; } = false;
 
-    /// <summary>On by default: toolbar popups that have a WebUI version (menus, gearset switcher, volume, weather, companion) open in the WebUI popup window.</summary>
+    /// <summary>Off by default: toolbar popups that have a WebUI version open in the classic popups unless turned on.</summary>
     [ConfigVariable("WebUi.Popups", "General", "Experimental")]
-    public static bool PopupsEnabled { get; set; } = true;
+    public static bool PopupsEnabled { get; set; } = false;
 
     private WebUiPopupHost? _popupHost;
 
-    /// <summary>On by default (P4): the main toolbar and the aux bars are drawn by the WebUI toolbar window instead of Una.</summary>
+    /// <summary>Off by default: the main toolbar and the aux bars are drawn by Una unless turned on.</summary>
     [ConfigVariable("WebUi.Toolbar", "General", "Experimental")]
-    public static bool ToolbarEnabled { get; set; } = true;
+    public static bool ToolbarEnabled { get; set; } = false;
 
     /// <summary>
     /// On by default: WebUI pages take their colors from the active Umbra color theme (the same colors as the
