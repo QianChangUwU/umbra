@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization.Metadata;
+using Dalamud.Interface.Utility;
 using Dalamud.Interface.WebView;
 
 namespace Umbra.WebUi.Internal;
@@ -93,8 +94,8 @@ internal sealed class WebUiWindow : IUmbraWebWindow
 
     public Vector2? Size
     {
-        get => _web.Size;
-        set => _web.Size = value;
+        get => _web.Size / ImGuiHelpers.GlobalScale;
+        set => _web.Size = value * ImGuiHelpers.GlobalScale;
     }
 
     public void SetState<T>(string channel, T value, JsonTypeInfo<T> type) =>
